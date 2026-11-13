@@ -1,0 +1,12 @@
+venv/
+__pycache__/
+*.py[cod]
+*.log
+*.db
+*.sqlite*
+.env
+.env.*
+previews/
+static/*.pre-remark-*
+.DS_Store
+

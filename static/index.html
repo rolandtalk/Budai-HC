@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Budai event live monitor for two Human Count II edge vision stations.">
+  <meta name="theme-color" content="#07121b">
+  <title>Budai · Human Counts</title>
+  <style>
+    :root { --bg:#07121b; --panel:#102332; --panel2:#0c1b27; --line:#294454; --text:#f5fbff; --muted:#9cb1be; --cyan:#4dd8ed; --lime:#b8ef65; --orange:#ffad62; --pink:#f37cac; --red:#fb7185; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; color:var(--text); font-family:Inter,"Noto Sans TC",system-ui,sans-serif; background:radial-gradient(circle at 10% 0,rgba(77,216,237,.16),transparent 34rem),radial-gradient(circle at 90% 30%,rgba(184,239,101,.1),transparent 30rem),var(--bg); }
+    a { color:inherit; }
+    .shell { width:min(1180px,calc(100% - 32px)); margin:auto; padding:38px 0 30px; }
+    .hero { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-bottom:30px; }
+    .eyebrow { color:var(--cyan); font-size:.74rem; font-weight:900; letter-spacing:.16em; text-transform:uppercase; }
+    .title-row { display:flex; align-items:flex-end; flex-wrap:wrap; gap:14px; }
+    h1 { margin:9px 0 0; font-size:clamp(2.6rem,8vw,5.7rem); line-height:.92; letter-spacing:-.065em; }
+    .intro { max-width:690px; margin:18px 0 0; color:#bfd0da; font-size:1.03rem; line-height:1.7; }
+    .hero-actions { flex:none; display:flex; flex-wrap:wrap; gap:9px; }
+    .pill-button,.stat-link { display:inline-flex; align-items:center; justify-content:center; padding:11px 16px; border:1px solid #4c6979; border-radius:999px; color:#dffaff; background:rgba(16,35,50,.8); font:850 .8rem/1 Inter,"Noto Sans TC",system-ui,sans-serif; text-decoration:none; cursor:pointer; }
+    .pill-button { border-color:#4e8790; color:#e9feff; }
+    .pill-button:hover,.stat-link:hover { border-color:var(--cyan); background:rgba(28,62,76,.9); }
+    .remark-dialog { width:min(720px,calc(100% - 28px)); padding:0; border:1px solid #3a6071; border-radius:24px; color:var(--text); background:linear-gradient(150deg,#102b3b,#091823); box-shadow:0 30px 100px rgba(0,0,0,.65); }
+    .remark-dialog::backdrop { background:rgba(1,8,13,.78); backdrop-filter:blur(8px); }
+    .remark-card { padding:25px; }
+    .remark-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:20px; }
+    .remark-head h2 { margin:5px 0 0; }
+    .remark-close { flex:none; width:38px; height:38px; border:1px solid #486779; border-radius:50%; color:var(--text); background:#102332; font-size:1.2rem; cursor:pointer; }
+    .remark-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .remark-section { padding:16px; border:1px solid var(--line); border-radius:15px; background:rgba(3,12,18,.5); }
+    .remark-section.full { grid-column:1/-1; }
+    .remark-label { margin-bottom:9px; color:var(--cyan); font-size:.7rem; font-weight:900; letter-spacing:.11em; text-transform:uppercase; }
+    .remark-list { margin:0; padding-left:18px; color:#d9e8ef; line-height:1.7; }
+    .remark-list a { color:#bceff7; text-underline-offset:3px; }
+    .architecture { overflow:auto; margin:0; padding:14px; border-radius:11px; color:#dffaff; background:#041019; font:700 .82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin-bottom:32px; }
+    .metric { padding:17px 18px; border:1px solid var(--line); border-radius:17px; background:linear-gradient(155deg,rgba(16,35,50,.95),rgba(9,25,36,.95)); box-shadow:0 18px 45px rgba(0,0,0,.22); }
+    .metric .k { color:var(--muted); font-size:.69rem; font-weight:850; letter-spacing:.09em; text-transform:uppercase; }
+    .metric .v { margin-top:6px; font-size:clamp(1.8rem,4vw,2.65rem); font-weight:900; line-height:1; }
+    .metric.ab .v { color:var(--cyan); } .metric.ba .v { color:var(--pink); } .metric.total .v { color:var(--lime); }
+    .section-head { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:16px; }
+    h2 { margin:5px 0 0; font-size:clamp(1.55rem,4vw,2.35rem); letter-spacing:-.035em; }
+    .section-note { max-width:430px; margin:0; color:var(--muted); text-align:right; line-height:1.55; font-size:.85rem; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+    .station { overflow:hidden; border:1px solid var(--line); border-radius:23px; background:linear-gradient(150deg,var(--panel),var(--panel2)); box-shadow:0 26px 70px rgba(0,0,0,.3); }
+    .station[data-fresh="true"] { border-color:#387b7c; }
+    .preview { position:relative; aspect-ratio:16/9; background:#03080d; }
+    .preview img { width:100%; height:100%; object-fit:cover; display:block; }
+    .preview .waiting { position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); background:linear-gradient(135deg,#07121b,#102332); }
+    .preview.has-image .waiting { display:none; }
+    .preview-state { position:absolute; z-index:2; left:12px; right:12px; bottom:12px; display:flex; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid rgba(255,255,255,.14); border-radius:10px; background:rgba(2,8,13,.78); font-size:.73rem; font-weight:800; }
+    .station-body { padding:23px; }
+    .station-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .station-tag { padding:6px 9px; border:1px solid #39768a; border-radius:8px; color:var(--cyan); font-size:.72rem; font-weight:900; letter-spacing:.1em; }
+    .health { display:inline-flex; align-items:center; gap:7px; color:var(--red); font-size:.78rem; font-weight:850; }
+    .health::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; }
+    .station[data-fresh="true"] .health { color:var(--lime); }
+    .station h3 { margin:15px 0 5px; font-size:1.55rem; }
+    .role { margin:0 0 17px; color:var(--muted); }
+    .station-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; padding-top:15px; border-top:1px solid rgba(148,163,184,.16); }
+    .station-metrics div { padding:9px 6px; border-radius:10px; text-align:center; background:rgba(3,12,18,.55); }
+    .station-metrics span { display:block; color:var(--muted); font-size:.64rem; font-weight:800; text-transform:uppercase; }
+    .station-metrics b { display:block; margin-top:4px; font-size:1.25rem; }
+    .details { display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; }
+    .details span { padding:5px 8px; border:1px solid rgba(148,163,184,.18); border-radius:7px; color:#b7c8d3; font-size:.7rem; }
+    footer { display:flex; justify-content:space-between; gap:20px; padding:28px 2px 0; color:#718896; font-size:.75rem; }
+    @media(max-width:760px) { .hero { display:block; } .hero-actions { margin-top:18px; } .remark-grid { grid-template-columns:1fr; } .remark-section.full { grid-column:auto; } .summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .section-head { display:block; } .section-note { margin-top:8px; text-align:left; } .grid { grid-template-columns:1fr; } .station-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } footer { display:block; line-height:1.7; } }
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header class="hero">
+    <div><div class="eyebrow">BUDAI EVENT · EDGE VISION</div><div class="title-row"><h1>Budai · Human Counts</h1><button class="pill-button" id="remark-open" type="button">Remark</button></div><p class="intro">Two HC2 stations report annotated previews and directional pedestrian flow to one event monitor on ROPICOMM.</p></div>
+    <div class="hero-actions"><a class="stat-link" href="https://camstat.usdollar.win/">Traffic charts ↗</a></div>
+  </header>
+  <dialog class="remark-dialog" id="remark-dialog" aria-labelledby="remark-title">
+    <div class="remark-card">
+      <div class="remark-head"><div><div class="eyebrow">SYSTEM REMARK</div><h2 id="remark-title">Budai Cam Deployment Map</h2></div><button class="remark-close" id="remark-close" type="button" aria-label="Close remark">×</button></div>
+      <div class="remark-grid">
+        <section class="remark-section"><div class="remark-label">Public domain</div><ul class="remark-list"><li><a href="https://cam.usdollar.win/">cam.usdollar.win</a></li><li><a href="https://camstat.usdollar.win/">camstat.usdollar.win</a></li></ul></section>
+        <section class="remark-section"><div class="remark-label">Pi 5 machine host names</div><ul class="remark-list"><li>ROPI — Human Count II</li><li>ROPIONE — Human Count II</li><li>ROPICOMM — Budai-HC hub</li></ul></section>
+        <section class="remark-section full"><div class="remark-label">Repositories</div><ul class="remark-list"><li><a href="https://github.com/rolandtalk/Human-Count-II-for-Pi">Human-Count-II-for-Pi</a> — ROPI and ROPIONE recognition</li><li><a href="https://github.com/rolandtalk/Human-Count-Camera-Carrier">Human-Count-Camera-Carrier</a> — CCB2 and CCB3 camera carriers</li><li>Budai-HC — deployed on ROPICOMM; no Git remote linked</li></ul></section>
+        <section class="remark-section full"><div class="remark-label">Architecture</div><pre class="architecture">CCB3 → ROPI Human Count II ──────┐
+                                 ├→ ROPICOMM Budai-HC → cam.usdollar.win
+CCB2 → ROPIONE Human Count II ───┘</pre></section>
+      </div>
+    </div>
+  </dialog>
+  <section class="summary" aria-label="Combined flow">
+    <div class="metric"><div class="k">People in view</div><div class="v" id="sum-people">0</div></div>
+    <div class="metric ab"><div class="k">A → B</div><div class="v" id="sum-ab">0</div></div>
+    <div class="metric ba"><div class="k">B → A</div><div class="v" id="sum-ba">0</div></div>
+    <div class="metric total"><div class="k">Total crossings</div><div class="v" id="sum-total">0</div></div>
+  </section>
+  <section>
+    <div class="section-head"><div><div class="eyebrow">LIVE STATIONS</div><h2>Budai monitoring pair</h2></div><p class="section-note">Authenticated snapshots and flow reports update every 20 seconds. Counts are forwarded to Budai Traffic Statistics.</p></div>
+    <div class="grid">
+      <article class="station" id="station-ropi-ccb3" data-source="ropi-ccb3" data-fresh="false">
+        <div class="preview"><div class="waiting">Waiting for ROPI preview…</div><img alt="ROPI and CCB3 annotated HC2 preview"><div class="preview-state"><span>ROPI · CCB3</span><time>Waiting</time></div></div>
+        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPI</span><span class="health">Offline</span></div><h3>ROPI + CCB3</h3><p class="role">Hailo-8 recognition · Camera Module 3 CSI carrier</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8s</span><span data-field="camera">CCB3</span><span data-field="pending">0 pending</span></div></div>
+      </article>
+      <article class="station" id="station-ropione-ccb2" data-source="ropione-ccb2" data-fresh="false">
+        <div class="preview"><div class="waiting">Waiting for ROPIONE preview…</div><img alt="ROPIONE and CCB2 annotated HC2 preview"><div class="preview-state"><span>ROPIONE · CCB2</span><time>Waiting</time></div></div>
+        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPIONE</span><span class="health">Offline</span></div><h3>ROPIONE + CCB2</h3><p class="role">Hailo-8 recognition · IMX708 camera carrier</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8s</span><span data-field="camera">CCB2</span><span data-field="pending">0 pending</span></div></div>
+      </article>
+    </div>
+  </section>
+  <footer><span>Hosted on ROPICOMM · Budai event operation</span><span id="updated">Waiting for first report</span></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+$('remark-open').addEventListener('click',() => $('remark-dialog').showModal());
+$('remark-close').addEventListener('click',() => $('remark-dialog').close());
+$('remark-dialog').addEventListener('click',event => { if (event.target === $('remark-dialog')) $('remark-dialog').close(); });
+const setField = (card, field, value) => { const node = card.querySelector(`[data-field="${field}"]`); if (node) node.textContent = value; };
+function updateStation(source, state) {
+  const card = $(`station-${source}`), fresh = Boolean(state?.fresh);
+  card.dataset.fresh = String(fresh);
+  card.querySelector('.health').textContent = fresh ? 'Reporting' : state?.ready ? 'Stale' : 'Offline';
+  if (!state?.ready) return;
+  ['people','a_to_b','b_to_a'].forEach(key => setField(card,key,state[key] ?? 0));
+  setField(card,'fps',Number(state.fps ?? 0).toFixed(1));
+  setField(card,'model',`${state.accelerator ?? 'Hailo-8'} · ${state.model ?? 'YOLOv8s'}`);
+  setField(card,'camera',state.camera ?? source);
+  setField(card,'pending',`${state.pending ?? 0} pending`);
+  const time = card.querySelector('time');
+  time.textContent = `${Math.round(state.age_s ?? 0)}s ago`;
+  if (state.preview_ready && state.preview_url) {
+    const image = card.querySelector('img');
+    if (image.dataset.src !== state.preview_url) { image.src = state.preview_url; image.dataset.src = state.preview_url; }
+    card.querySelector('.preview').classList.add('has-image');
+  }
+}
+async function refresh() {
+  const response = await fetch('/api/status',{cache:'no-store'}); if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const payload = await response.json();
+  $('sum-people').textContent = payload.combined.people ?? 0; $('sum-ab').textContent = payload.combined.a_to_b ?? 0; $('sum-ba').textContent = payload.combined.b_to_a ?? 0; $('sum-total').textContent = payload.combined.total ?? 0;
+  Object.entries(payload.sources).forEach(([source,state]) => updateStation(source,state));
+  $('updated').textContent = `Updated ${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}`;
+}
+refresh().catch(console.error); setInterval(() => refresh().catch(console.error),10000);
+</script>
+</body>
+</html>

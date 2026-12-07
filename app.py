@@ -5,6 +5,7 @@ import asyncio
 import hmac
 import json
 import os
+import re
 import sqlite3
 import time
 import urllib.error
@@ -23,7 +24,8 @@ PREVIEW_DIR = Path(os.environ.get("BUDAI_PREVIEW_DIR", ROOT / "previews")).expan
 STAT_URL = os.environ.get("BUDAI_STAT_URL", "http://127.0.0.1:8310").rstrip("/")
 EDGE_KEYS = json.loads(os.environ.get("BUDAI_EDGE_KEYS_JSON", "{}"))
 STAT_KEYS = json.loads(os.environ.get("BUDAI_STAT_KEYS_JSON", "{}"))
-ALLOWED_SOURCES = ("ropi-ccb3", "ropione-ccb2")
+ALLOWED_SOURCES = ("ropi-ccb3", "ropione-ccb2", "ropitwo")
+SOURCE_ID_PATTERN = "^(?:" + "|".join(re.escape(source_id) for source_id in ALLOWED_SOURCES) + ")$"
 MAX_PREVIEW_BYTES = 2_500_000
 
 SCHEMA = """
@@ -81,7 +83,7 @@ PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
 
 class EdgeReport(BaseModel):
-    source_id: str = Field(pattern=r"^(ropi-ccb3|ropione-ccb2)$")
+    source_id: str = Field(pattern=SOURCE_ID_PATTERN)
     event_id: str = Field(min_length=8, max_length=180)
     observed_at: int
     a_to_b: int = Field(ge=0)
@@ -200,7 +202,7 @@ def edge_report(body: EdgeReport, x_api_key: str = Header(default="")):
 @app.post("/api/edge/preview")
 async def edge_preview(
     request: Request,
-    source_id: str = Query(pattern=r"^(ropi-ccb3|ropione-ccb2)$"),
+    source_id: str = Query(pattern=SOURCE_ID_PATTERN),
     event_id: str = Query(min_length=8, max_length=180),
     x_api_key: str = Header(default=""),
 ):

@@ -42,7 +42,7 @@
     .section-head { display:flex; justify-content:space-between; align-items:end; gap:20px; margin-bottom:16px; }
     h2 { margin:5px 0 0; font-size:clamp(1.55rem,4vw,2.35rem); letter-spacing:-.035em; }
     .section-note { max-width:430px; margin:0; color:var(--muted); text-align:right; line-height:1.55; font-size:.85rem; }
-    .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
+    .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
     .station { overflow:hidden; border:1px solid var(--line); border-radius:23px; background:linear-gradient(150deg,var(--panel),var(--panel2)); box-shadow:0 26px 70px rgba(0,0,0,.3); }
     .station[data-fresh="true"] { border-color:#387b7c; }
     .preview { position:relative; aspect-ratio:16/9; background:#03080d; }
@@ -71,7 +71,6 @@
     .details { display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; }
     .details span { padding:5px 8px; border:1px solid rgba(148,163,184,.18); border-radius:7px; color:#b7c8d3; font-size:.7rem; }
     footer { display:flex; justify-content:space-between; gap:20px; padding:28px 2px 0; color:#718896; font-size:.75rem; }
-    @media(max-width:960px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
     @media(max-width:760px) { .hero { display:block; } .hero-actions { margin-top:18px; } .remark-grid { grid-template-columns:1fr; } .remark-section.full { grid-column:auto; } .summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .section-head { display:block; } .section-note { margin-top:8px; text-align:left; } .grid { grid-template-columns:1fr; } .station-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } footer { display:block; line-height:1.7; } }
   </style>
 </head>
@@ -129,35 +128,13 @@ CCB2 → ROPIONE HC2 ────────────┴→ ROPICOMM-NEW Bud
         <div class="preview"><div class="waiting">Waiting for ROPIONE preview…</div><img alt="ROPIONE and CCB2 annotated HC2 preview"><div class="preview-state"><span>ROPIONE · CCB2</span><time>Waiting</time></div></div>
         <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPIONE</span><span class="health">Offline</span></div><h3>ROPIONE + CCB2</h3><a class="stat-link" href="https://hc2ropione.usdollar.win/" data-lan-hc2="ropione" target="_blank" rel="noopener" aria-label="Open HC2 on ROPIONE">Open HC2 ↗</a><p class="role">Hailo-8 recognition · IMX708 camera carrier</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8s</span><span data-field="camera">CCB2</span><span data-field="pending">0 pending</span></div></div>
       </article>
-      <article class="station" id="station-ropitwo" data-source="ropitwo" data-fresh="false">
-        <div class="preview">
-          <div class="waiting">Waiting for previous IMX708 preview…</div>
-          <img alt="Previous IMX708 camera preview">
-          <div class="preview-state"><span>IMX708 · Previous feed</span><time>Waiting</time></div>
-        </div>
-        <div class="station-body">
-          <div class="station-top"><span class="station-tag">HC2 · IMX708</span><span class="health">Offline</span></div>
-          <h3>Previous IMX708 feed</h3>
-          <p class="role">Historical IMX708 source</p>
-          <div class="station-metrics">
-            <div><span>People</span><b data-field="people">0</b></div>
-            <div><span>A → B</span><b data-field="a_to_b">0</b></div>
-            <div><span>B → A</span><b data-field="b_to_a">0</b></div>
-            <div><span>FPS</span><b data-field="fps">0</b></div>
-          </div>
-          <div class="details">
-            <span data-field="model">YOLOv8m</span>
-            <span data-field="camera">IMX708 · local CSI</span>
-            <span data-field="pending">0 pending</span>
-          </div>
-        </div>
-      </article>
     </div>
   </section>
   <footer><span>Hosted on ROPICOMM-NEW · Budai event operation</span><span id="updated">Waiting for first report</span></footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
+const stationSources = Array.from(document.querySelectorAll('.station[data-source]'), card => card.dataset.source);
 if (location.protocol === 'http:' && location.port === '8300') {
   const local = new URL(location.href);
   local.pathname = '/';
@@ -196,8 +173,16 @@ function updateStation(source, state) {
 async function refresh() {
   const response = await fetch('/api/status',{cache:'no-store'}); if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const payload = await response.json();
-  $('sum-people').textContent = payload.combined.people ?? 0; $('sum-ab').textContent = payload.combined.a_to_b ?? 0; $('sum-ba').textContent = payload.combined.b_to_a ?? 0; $('sum-total').textContent = payload.combined.total ?? 0;
-  Object.entries(payload.sources).forEach(([source,state]) => updateStation(source,state));
+  const totals = {people:0, a_to_b:0, b_to_a:0};
+  for (const source of stationSources) {
+    const state = payload.sources[source];
+    updateStation(source, state);
+    for (const key of Object.keys(totals)) totals[key] += state?.[key] ?? 0;
+  }
+  $('sum-people').textContent = totals.people;
+  $('sum-ab').textContent = totals.a_to_b;
+  $('sum-ba').textContent = totals.b_to_a;
+  $('sum-total').textContent = totals.a_to_b + totals.b_to_a;
   $('updated').textContent = `Updated ${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}`;
 }
 refresh().catch(console.error); setInterval(() => refresh().catch(console.error),10000);

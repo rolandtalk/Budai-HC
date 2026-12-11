@@ -7,7 +7,7 @@
 | ROPIONE | CCB2 camera carrier | `ropione-ccb2` | [HC2 ROPIONE](https://hc2ropione.usdollar.win/) |
 | ROPITWO | Onboard IMX708 CSI camera | `ropi-ccb3` | [HC2 ROPITWO](https://hc2ropitwo.usdollar.win/) |
 
-The `ropi-ccb3` reporting ID carries ROPITWO’s existing station history. The older `ropitwo` record remains available as the previous IMX708 feed.
+The `ropi-ccb3` reporting ID carries ROPITWO’s existing station history. The older `ropitwo` record remains available in historical statistics. The camera dashboard totals cover the two stations listed above.
 
 ## Hub deployment
 

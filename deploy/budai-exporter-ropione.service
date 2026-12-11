@@ -1,0 +1,18 @@
+[Unit]
+Description=Budai HC2 report and preview exporter for ROPIONE
+Wants=network-online.target
+After=network-online.target budai-hc2.service
+ConditionPathExists=%h/.config/budai/exporter.env
+
+[Service]
+Type=simple
+Environment=BUDAI_HC2_URL=http://127.0.0.1:8102
+Environment=BUDAI_HC2_STATE_PATH=/state
+Environment=BUDAI_HC2_FRAME_PATH=/frame.jpg
+EnvironmentFile=%h/.config/budai/exporter.env
+ExecStart=/usr/bin/python3 %h/.local/bin/budai-exporter
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

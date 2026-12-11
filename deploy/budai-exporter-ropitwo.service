@@ -1,16 +1,17 @@
 [Unit]
-Description=Budai HC2 report and preview exporter for ropitwo
+Description=Budai HC2 report and preview exporter for ROPITWO
 Wants=network-online.target
 After=network-online.target budai-hc2.service
-ConditionPathExists=%h/.config/budai/exporter.env
+ConditionPathExists=%h/.config/budai/exporter-ccb3.env
 
 [Service]
 Type=simple
 Environment=BUDAI_HC2_URL=http://127.0.0.1:8102
 Environment=BUDAI_HC2_STATE_PATH=/state
 Environment=BUDAI_HC2_FRAME_PATH=/frame.jpg
-Environment="BUDAI_LOCAL_CAMERA_LABEL=IMX708 · local CSI"
-EnvironmentFile=%h/.config/budai/exporter.env
+Environment="BUDAI_LOCAL_CAMERA_LABEL=IMX708 · Local CSI"
+Environment=BUDAI_EXPORT_DB=%h/.local/share/budai-exporter-ccb3/outbox.db
+EnvironmentFile=%h/.config/budai/exporter-ccb3.env
 ExecStart=/usr/bin/python3 %h/.local/bin/budai-exporter
 Restart=always
 RestartSec=5

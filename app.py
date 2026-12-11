@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -61,6 +62,11 @@ CREATE TABLE IF NOT EXISTS previews (
     captured_at INTEGER NOT NULL,
     size INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS preview_rotations (
+    source_id TEXT PRIMARY KEY,
+    rotation INTEGER NOT NULL CHECK(rotation IN (0, 90, 180, 270)),
+    observed_at INTEGER NOT NULL
+);
 """
 
 
@@ -98,6 +104,7 @@ class EdgeReport(BaseModel):
     accelerator: str = "Hailo-8"
     model: str = "YOLOv8s"
     camera: str = "Camera carrier"
+    preview_rotation: Literal[0, 90, 180, 270] | None = None
 
 
 def authorize(source_id: str, api_key: str) -> None:
@@ -187,6 +194,13 @@ def edge_report(body: EdgeReport, x_api_key: str = Header(default="")):
                 int(body.camera_online), int(body.hc2_online), body.accelerator, body.model, body.camera,
             ),
         ).rowcount
+        if inserted and body.source_id in ("ropione-ccb2", "ropi-ccb3") and body.preview_rotation is not None:
+            connection.execute(
+                """INSERT INTO preview_rotations(source_id, rotation, observed_at) VALUES(?,?,?)
+                   ON CONFLICT(source_id) DO UPDATE SET rotation=excluded.rotation, observed_at=excluded.observed_at
+                   WHERE excluded.observed_at >= preview_rotations.observed_at""",
+                (body.source_id, body.preview_rotation, body.observed_at),
+            )
         latest = connection.execute(
             "SELECT observed_at FROM latest WHERE source_id = ?", (body.source_id,)
         ).fetchone()
@@ -232,6 +246,7 @@ def status():
     now = int(time.time())
     output = {}
     with db() as connection:
+        rotations = dict(connection.execute("SELECT source_id, rotation FROM preview_rotations"))
         for source_id in ALLOWED_SOURCES:
             report = connection.execute(
                 """SELECT r.* FROM latest l JOIN reports r ON r.event_id = l.event_id
@@ -253,6 +268,7 @@ def status():
                 "age_s": max(0, now - report["observed_at"]),
                 "fresh": now - report["observed_at"] <= 90,
                 "preview_ready": preview is not None,
+                "preview_rotation": rotations.get(source_id),
                 "preview_at": preview["captured_at"] if preview else None,
                 "preview_url": f"/api/preview/{source_id}.jpg?v={preview['captured_at']}" if preview else None,
                 "pending": pending,

@@ -47,6 +47,12 @@
     .station[data-fresh="true"] { border-color:#387b7c; }
     .preview { position:relative; aspect-ratio:16/9; background:#03080d; }
     .preview img { width:100%; height:100%; object-fit:cover; display:block; }
+    .preview img[data-rotation="180"] { transform:rotate(180deg); }
+    .preview img:is([data-rotation="90"],[data-rotation="270"]) {
+      position:absolute; top:50%; left:50%; width:56.25%; height:56.25%;
+    }
+    .preview img[data-rotation="90"] { transform:translate(-50%,-50%) rotate(90deg); }
+    .preview img[data-rotation="270"] { transform:translate(-50%,-50%) rotate(270deg); }
     .preview .waiting { position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); background:linear-gradient(135deg,#07121b,#102332); }
     .preview.has-image .waiting { display:none; }
     .preview-state { position:absolute; z-index:2; left:12px; right:12px; bottom:12px; display:flex; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid rgba(255,255,255,.14); border-radius:10px; background:rgba(2,8,13,.78); font-size:.73rem; font-weight:800; }
@@ -72,37 +78,35 @@
 <body>
 <main class="shell">
   <header class="hero">
-    <div><div class="eyebrow">BUDAI EVENT · EDGE VISION</div><div class="title-row"><h1>Budai · Human Counts</h1><button class="pill-button" id="remark-open" type="button">Remark</button></div><p class="intro">Three HC2 stations report live previews and directional pedestrian flow to the Budai event monitor.</p></div>
-    <div class="hero-actions"><a class="stat-link" href="https://camstat.usdollar.win/">Traffic charts ↗</a></div>
+    <div><div class="eyebrow">BUDAI EVENT · EDGE VISION</div><div class="title-row"><h1>Budai · Human Counts</h1><button class="pill-button" id="remark-open" type="button">Remark</button></div><p class="intro">ROPITWO and ROPIONE report camera previews and pedestrian crossings to ROPICOMM-NEW.</p></div>
+    <div class="hero-actions"><a class="stat-link" href="https://camstat.usdollar.win/" data-lan-stats>Traffic charts ↗</a></div>
   </header>
   <dialog class="remark-dialog" id="remark-dialog" aria-labelledby="remark-title">
     <div class="remark-card">
       <div class="remark-head"><div><div class="eyebrow">SYSTEM REMARK</div><h2 id="remark-title">Budai Cam Deployment Map</h2></div><button class="remark-close" id="remark-close" type="button" aria-label="Close remark">×</button></div>
       <div class="remark-grid">
-        <section class="remark-section"><div class="remark-label">Public dashboards</div><ul class="remark-list"><li><a href="https://cam.usdollar.win/">Camera previews and counts</a></li><li><a href="https://camstat.usdollar.win/">Traffic statistics</a></li></ul></section>
+        <section class="remark-section"><div class="remark-label">Public dashboards</div><ul class="remark-list"><li><a href="https://cam.usdollar.win/">Camera previews and counts</a></li><li><a href="https://camstat.usdollar.win/" data-lan-stats>Traffic statistics</a></li></ul></section>
         <section class="remark-section">
           <div class="remark-label">HC2 remote controls</div>
           <ul class="remark-list">
-            <li><a href="https://hc2ropi.usdollar.win/" target="_blank" rel="noopener">ROPI + CCB3</a></li>
-            <li><a href="https://hc2ropione.usdollar.win/" target="_blank" rel="noopener">ROPIONE + CCB2</a></li>
-            <li><a href="https://ropitwo.usdollar.win/" target="_blank" rel="noopener">ROPITWO</a></li>
+            <li><a href="https://hc2ropitwo.usdollar.win/" target="_blank" rel="noopener" data-lan-hc2="ropitwo">ROPITWO · Local IMX708</a></li>
+            <li><a href="https://hc2ropione.usdollar.win/" data-lan-hc2="ropione" target="_blank" rel="noopener">ROPIONE + CCB2</a></li>
           </ul>
-          <p>Open HC2 to edit Area A and Area B. ROPITWO opens without a Cloudflare sign-in.</p>
+          <p>Open HC2 to view the live camera and draw the crossing line.</p>
         </section>
         <section class="remark-section full">
           <div class="remark-label">Architecture</div>
-          <pre class="architecture">CCB3 → ROPI Human Count II ──────┐
-CCB2 → ROPIONE Human Count II ───┼→ ROPICOMM-NEW Budai-HC → cam.usdollar.win
-IMX708 → ROPITWO Human Count II ─┘</pre>
-          <p>ROPITWO captures directly from its onboard IMX708 camera and runs detection on Hailo-10H. It sends authenticated previews and counts to the hub over Tailscale. Budai-HC forwards crossing counts from all three stations to Camstat.</p>
+          <pre class="architecture">Onboard camera → ROPITWO HC2 ──┐
+CCB2 → ROPIONE HC2 ────────────┴→ ROPICOMM-NEW Budai-HC → cam.usdollar.win</pre>
+          <p>ROPITWO runs recognition on its onboard IMX708 with Hailo-10H. Both recognition hosts save counts locally and send authenticated reports and previews to ROPICOMM-NEW.</p>
         </section>
         <section class="remark-section full">
           <div class="remark-label">Repositories</div>
           <ul class="remark-list">
-            <li>HC2 recognition and opt-in onboard camera support. <a href="https://github.com/rolandtalk/Human-Count-II-for-Pi">Human-Count-II-for-Pi</a> · <a href="https://github.com/rolandtalk/Human-Count-II-for-Pi/commit/a9f204f4a3e93da421cb2ca172e640a92a0cd4e5" aria-label="HC2 local camera commit a9f204f">a9f204f</a></li>
-            <li>CCB2 and CCB3 camera carriers. <a href="https://github.com/rolandtalk/Human-Count-Camera-Carrier">Human-Count-Camera-Carrier</a></li>
-            <li>Third station card, ROPITWO exporter, and public HC2 link. <a href="https://github.com/rolandtalk/Budai-HC">Budai-HC</a> · <a href="https://github.com/rolandtalk/Budai-HC/commit/b788ee946ceb5677c598836bbf4c0d0b08d1b983" aria-label="Budai dashboard integration commit b788ee9">b788ee9</a></li>
-            <li>Camstat dashboard copy for all three stations. <a href="https://github.com/rolandtalk/Budai-Stat">Budai-Stat</a> · <a href="https://github.com/rolandtalk/Budai-Stat/commit/513f0958ba84451ddada02096ee7471ff949f710" aria-label="Camstat ROPITWO commit 513f095">513f095</a></li>
+            <li>HC2 recognition, onboard camera capture, and line crossing. <a href="https://github.com/rolandtalk/Human-Count-II-for-Pi">Human-Count-II-for-Pi</a> · <a href="https://github.com/rolandtalk/Human-Count-II-for-Pi/commit/a9f204f4a3e93da421cb2ca172e640a92a0cd4e5" aria-label="HC2 local camera commit a9f204f">a9f204f</a></li>
+            <li>CCB2 camera carrier. <a href="https://github.com/rolandtalk/Human-Count-Camera-Carrier">Human-Count-Camera-Carrier</a></li>
+            <li>Dashboard, report collection, and camera previews. <a href="https://github.com/rolandtalk/Budai-HC">Budai-HC</a> · <a href="https://github.com/rolandtalk/Budai-HC/commit/b788ee946ceb5677c598836bbf4c0d0b08d1b983" aria-label="Budai dashboard integration commit b788ee9">b788ee9</a></li>
+            <li>Traffic statistics and crossing history. <a href="https://github.com/rolandtalk/Budai-Stat">Budai-Stat</a> · <a href="https://github.com/rolandtalk/Budai-Stat/commit/513f0958ba84451ddada02096ee7471ff949f710" aria-label="Camstat ROPITWO commit 513f095">513f095</a></li>
           </ul>
         </section>
       </div>
@@ -118,24 +122,23 @@ IMX708 → ROPITWO Human Count II ─┘</pre>
     <div class="section-head"><div><div class="eyebrow">LIVE STATIONS</div><h2>Budai camera stations</h2></div><p class="section-note">Authenticated snapshots and flow reports update every 20 seconds. Counts are forwarded to Budai Traffic Statistics.</p></div>
     <div class="grid">
       <article class="station" id="station-ropi-ccb3" data-source="ropi-ccb3" data-fresh="false">
-        <div class="preview"><div class="waiting">Waiting for ROPI preview…</div><img alt="ROPI and CCB3 annotated HC2 preview"><div class="preview-state"><span>ROPI · CCB3</span><time>Waiting</time></div></div>
-        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPI</span><span class="health">Offline</span></div><h3>ROPI + CCB3</h3><a class="stat-link" href="https://hc2ropi.usdollar.win/" target="_blank" rel="noopener" aria-label="Open HC2 on ROPI">Open HC2 ↗</a><p class="role">Hailo-8 recognition · Camera Module 3 CSI carrier</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8s</span><span data-field="camera">CCB3</span><span data-field="pending">0 pending</span></div></div>
+        <div class="preview"><div class="waiting">Waiting for ROPITWO preview…</div><img alt="ROPITWO onboard camera HC2 preview"><div class="preview-state"><span>ROPITWO · Local IMX708</span><time>Waiting</time></div></div>
+        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPITWO</span><span class="health">Offline</span></div><h3>ROPITWO · Local IMX708</h3><a class="stat-link" href="https://hc2ropitwo.usdollar.win/" data-lan-hc2="ropitwo" target="_blank" rel="noopener" aria-label="Open HC2 on ROPITWO">Open HC2 ↗</a><p class="role">Hailo-10H recognition · Onboard Camera Module 3</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8m</span><span data-field="camera">Sony IMX708 · local CSI</span><span data-field="pending">0 pending</span></div></div>
       </article>
       <article class="station" id="station-ropione-ccb2" data-source="ropione-ccb2" data-fresh="false">
         <div class="preview"><div class="waiting">Waiting for ROPIONE preview…</div><img alt="ROPIONE and CCB2 annotated HC2 preview"><div class="preview-state"><span>ROPIONE · CCB2</span><time>Waiting</time></div></div>
-        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPIONE</span><span class="health">Offline</span></div><h3>ROPIONE + CCB2</h3><a class="stat-link" href="https://hc2ropione.usdollar.win/" target="_blank" rel="noopener" aria-label="Open HC2 on ROPIONE">Open HC2 ↗</a><p class="role">Hailo-8 recognition · IMX708 camera carrier</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8s</span><span data-field="camera">CCB2</span><span data-field="pending">0 pending</span></div></div>
+        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPIONE</span><span class="health">Offline</span></div><h3>ROPIONE + CCB2</h3><a class="stat-link" href="https://hc2ropione.usdollar.win/" data-lan-hc2="ropione" target="_blank" rel="noopener" aria-label="Open HC2 on ROPIONE">Open HC2 ↗</a><p class="role">Hailo-8 recognition · IMX708 camera carrier</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8s</span><span data-field="camera">CCB2</span><span data-field="pending">0 pending</span></div></div>
       </article>
       <article class="station" id="station-ropitwo" data-source="ropitwo" data-fresh="false">
         <div class="preview">
-          <div class="waiting">Waiting for ROPITWO preview…</div>
-          <img alt="ROPITWO onboard IMX708 camera preview">
-          <div class="preview-state"><span>ROPITWO · IMX708</span><time>Waiting</time></div>
+          <div class="waiting">Waiting for previous IMX708 preview…</div>
+          <img alt="Previous IMX708 camera preview">
+          <div class="preview-state"><span>IMX708 · Previous feed</span><time>Waiting</time></div>
         </div>
         <div class="station-body">
-          <div class="station-top"><span class="station-tag">HC2 · ROPITWO</span><span class="health">Offline</span></div>
-          <h3>ROPITWO</h3>
-          <a class="stat-link" href="https://ropitwo.usdollar.win/" target="_blank" rel="noopener">Open HC2 ↗</a>
-          <p class="role">Hailo-10H recognition · Onboard IMX708 CSI camera</p>
+          <div class="station-top"><span class="station-tag">HC2 · IMX708</span><span class="health">Offline</span></div>
+          <h3>Previous IMX708 feed</h3>
+          <p class="role">Historical IMX708 source</p>
           <div class="station-metrics">
             <div><span>People</span><b data-field="people">0</b></div>
             <div><span>A → B</span><b data-field="a_to_b">0</b></div>
@@ -151,10 +154,20 @@ IMX708 → ROPITWO Human Count II ─┘</pre>
       </article>
     </div>
   </section>
-  <footer><span>Hosted on ROPICOMM · Budai event operation</span><span id="updated">Waiting for first report</span></footer>
+  <footer><span>Hosted on ROPICOMM-NEW · Budai event operation</span><span id="updated">Waiting for first report</span></footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
+if (location.protocol === 'http:' && location.port === '8300') {
+  const local = new URL(location.href);
+  local.pathname = '/';
+  local.search = '';
+  local.hash = '';
+  local.port = '8310';
+  document.querySelectorAll('[data-lan-stats]').forEach(link => { link.href = local.href; });
+  document.querySelectorAll('[data-lan-hc2="ropitwo"]').forEach(link => { link.href = 'http://ropitwo.local:3004/'; });
+  document.querySelectorAll('[data-lan-hc2="ropione"]').forEach(link => { link.href = 'http://ropione.local:3004/'; });
+}
 $('remark-open').addEventListener('click',() => $('remark-dialog').showModal());
 $('remark-close').addEventListener('click',() => $('remark-dialog').close());
 $('remark-dialog').addEventListener('click',event => { if (event.target === $('remark-dialog')) $('remark-dialog').close(); });
@@ -164,7 +177,7 @@ function updateStation(source, state) {
   if (!card) return;
   const fresh = Boolean(state?.fresh);
   card.dataset.fresh = String(fresh);
-  card.querySelector('.health').textContent = fresh ? 'Reporting' : state?.ready ? 'Stale' : 'Offline';
+  card.querySelector('.health').textContent = fresh ? (state?.camera_online ? 'Reporting' : 'Camera offline') : state?.ready ? 'Stale' : 'Offline';
   if (!state?.ready) return;
   ['people','a_to_b','b_to_a'].forEach(key => setField(card,key,state[key] ?? 0));
   setField(card,'fps',Number(state.fps ?? 0).toFixed(1));
@@ -175,6 +188,7 @@ function updateStation(source, state) {
   time.textContent = `${Math.round(state.age_s ?? 0)}s ago`;
   if (state.preview_ready && state.preview_url) {
     const image = card.querySelector('img');
+    if (source === 'ropione-ccb2' || source === 'ropi-ccb3') image.dataset.rotation = String(state.preview_rotation ?? 0);
     if (image.dataset.src !== state.preview_url) { image.src = state.preview_url; image.dataset.src = state.preview_url; }
     card.querySelector('.preview').classList.add('has-image');
   }

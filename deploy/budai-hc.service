@@ -7,7 +7,7 @@ After=network-online.target budai-stat.service
 Type=simple
 WorkingDirectory=%h/Budai-HC
 EnvironmentFile=%h/.config/budai/budai-hc.env
-ExecStart=%h/Budai-HC/venv/bin/python -m uvicorn app:app --host 0.0.0.0 --port 8300
+ExecStart=%h/.local/budai-runtime/bin/python -m uvicorn app:app --host 0.0.0.0 --port 8300
 Restart=always
 RestartSec=3
 

@@ -3,9 +3,13 @@ __pycache__/
 *.py[cod]
 *.log
 *.db
+*.db-wal
+*.db-shm
 *.sqlite*
 .env
 .env.*
+*.env
+*.token
 previews/
 static/*.pre-remark-*
 .DS_Store

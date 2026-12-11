@@ -19,6 +19,11 @@ HC2_URL = os.environ.get("BUDAI_HC2_URL", "http://127.0.0.1:3004").rstrip("/")
 HC2_STATE_PATH = os.environ.get("BUDAI_HC2_STATE_PATH", "/api/hc2/state")
 HC2_FRAME_PATH = os.environ.get("BUDAI_HC2_FRAME_PATH", "/api/hc2/frame.jpg")
 LOCAL_CAMERA_LABEL = os.environ.get("BUDAI_LOCAL_CAMERA_LABEL", "").strip()
+DEFAULT_ROTATION_FILES = {
+    "ropione-ccb2": Path.home() / ".config/hc2/sites/ccb2-preview-rotation",
+    "ropi-ccb3": Path.home() / ".config/hc2/sites/device1-preview-rotation",
+}
+PREVIEW_ROTATION_FILE = os.environ.get("HC2_PREVIEW_ROTATION_FILE") or DEFAULT_ROTATION_FILES.get(SOURCE_ID)
 INTERVAL = max(10, int(os.environ.get("BUDAI_EXPORT_INTERVAL", "20")))
 STATE_DB = Path(os.environ.get("BUDAI_EXPORT_DB", Path.home() / ".local/share/budai-exporter/outbox.db")).expanduser()
 
@@ -99,12 +104,8 @@ def enqueue(connection: sqlite3.Connection, state: dict) -> str:
     event_id = f"{SOURCE_ID}-{uuid.uuid4()}"
     observed_at = int(time.time())
     remote = state.get("remote_camera") or {}
-    if LOCAL_CAMERA_LABEL:
-        camera_online = state.get("status") == "running"
-        camera_label = LOCAL_CAMERA_LABEL
-    else:
-        camera_online = bool(remote.get("online", True))
-        camera_label = str(remote.get("camera", "Camera carrier"))
+    camera_online = state.get("status") == "running"
+    camera_label = LOCAL_CAMERA_LABEL or str(remote.get("camera", "Camera carrier"))
     payload = {
         "source_id": SOURCE_ID,
         "event_id": event_id,
@@ -122,6 +123,13 @@ def enqueue(connection: sqlite3.Connection, state: dict) -> str:
         "model": str(state.get("model", "YOLOv8s")),
         "camera": camera_label,
     }
+    if PREVIEW_ROTATION_FILE is not None:
+        try:
+            rotation = int(Path(PREVIEW_ROTATION_FILE).expanduser().read_text())
+        except (OSError, ValueError):
+            rotation = None
+        if rotation in (0, 90, 180, 270):
+            payload["preview_rotation"] = rotation
     connection.execute(
         "INSERT INTO outbox(event_id, observed_at, payload) VALUES(?,?,?)",
         (event_id, observed_at, json.dumps(payload, separators=(",", ":"))),
@@ -149,9 +157,10 @@ def run() -> None:
             state = get_json(f"{HC2_URL}{HC2_STATE_PATH}")
             event_id = enqueue(connection, state)
             flush(connection)
-            preview = get_bytes(f"{HC2_URL}{HC2_FRAME_PATH}")
-            if preview.startswith(b"\xff\xd8") and preview.endswith(b"\xff\xd9"):
-                post_preview(event_id, preview)
+            if state.get("status") == "running":
+                preview = get_bytes(f"{HC2_URL}{HC2_FRAME_PATH}")
+                if preview.startswith(b"\xff\xd8") and preview.endswith(b"\xff\xd9"):
+                    post_preview(event_id, preview)
             print(f"[{time.strftime('%Y-%m-%dT%H:%M:%S%z')}] exported {SOURCE_ID}", flush=True)
         except Exception as error:
             print(f"[{time.strftime('%Y-%m-%dT%H:%M:%S%z')}] {type(error).__name__}: {error}", flush=True)

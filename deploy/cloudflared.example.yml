@@ -1,0 +1,12 @@
+ingress:
+  - hostname: cam.usdollar.win
+    service: http://ropicomm-new:8300
+  - hostname: camstat.usdollar.win
+    service: http://ropicomm-new:8310
+  - hostname: hc2ropitwo.usdollar.win
+    service: http://ropitwo:3004
+  - hostname: hc2ropione.usdollar.win
+    service: http://ropione:3004
+  - hostname: ropitwo.usdollar.win
+    service: http://ropione:3005
+  - service: http_status:404

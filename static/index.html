@@ -83,6 +83,8 @@
     .traffic-status[data-error="true"] { color:#ffb4bf; }
     .traffic-card { min-width:0; padding:18px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(150deg,var(--panel),var(--panel2)); }
     .traffic-card h3 { margin:0 0 12px; font-size:1.15rem; }
+    .traffic-pip { grid-column:1/-1; }
+    .traffic-pip-note { margin:0 0 12px; color:var(--muted); font-size:.85rem; line-height:1.5; }
     .traffic-legend { display:flex; flex-wrap:wrap; gap:7px 14px; min-height:1.4em; margin:0 0 12px; padding:0; list-style:none; color:#c9d9e3; font-size:.8rem; }
     .traffic-legend li { display:flex; align-items:center; gap:7px; }
     .traffic-legend i { width:15px; height:3px; border-radius:2px; background:var(--series-color); }
@@ -170,7 +172,7 @@ CCB2 → ROPIONE HC2 ────────────┴→ ROPICOMM-NEW Bud
   </section>
   <section class="traffic" id="traffic-statistics" aria-labelledby="traffic-title">
     <div class="section-head">
-      <div><h2 id="traffic-title">Traffic statistics</h2><p class="traffic-status-note">Crossings in completed 20-minute intervals.</p></div>
+      <div><h2 id="traffic-title">Traffic statistics</h2><p class="traffic-status-note">Entry and exit charts show completed 20-minute intervals.</p></div>
       <div class="traffic-controls">
         <label for="traffic-range">Range</label>
         <select id="traffic-range">
@@ -193,6 +195,11 @@ CCB2 → ROPIONE HC2 ────────────┴→ ROPICOMM-NEW Bud
         <h3 id="traffic-ba-heading" lang="zh-Hant">離場</h3>
         <ul class="traffic-legend" id="traffic-ba-legend" aria-label="離場圖例" lang="zh-Hant"></ul>
         <div class="traffic-chart"><canvas id="traffic-ba-chart" role="img" aria-label="離場人數（每 20 分鐘，按測站）" lang="zh-Hant"></canvas><p id="traffic-ba-empty" hidden>No crossings in this range.</p></div>
+      </section>
+      <section class="traffic-card traffic-pip" aria-labelledby="traffic-pip-heading">
+        <h3 id="traffic-pip-heading">People in Play</h3>
+        <p class="traffic-pip-note">Entries minus exits at the two displayed stations in each 20-minute interval. The dashed segment shows the current interval.</p>
+        <div class="traffic-chart"><canvas id="traffic-pip-chart" role="img" aria-label="People in Play by 20-minute interval, including the current interval"></canvas><p id="traffic-pip-empty" hidden>No traffic data in this range.</p></div>
       </section>
     </div>
     <section class="traffic-card traffic-table" aria-labelledby="traffic-table-heading">
@@ -366,6 +373,6 @@ poll();
 </script>
   <script defer src="/assets/traffic/chart.umd.min.js"></script>
   <script defer src="/assets/traffic/chartjs-adapter.min.js"></script>
-  <script defer src="/assets/traffic/traffic.js?v=2469a7413731"></script>
+  <script defer src="/assets/traffic/traffic.js?v=b64f1a8f4e45"></script>
 </body>
 </html>

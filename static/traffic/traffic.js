@@ -5,6 +5,7 @@
   const range = section.querySelector('#traffic-range');
   const status = section.querySelector('#traffic-status');
   const tableBody = section.querySelector('#traffic-sources');
+  const pipCanvas = section.querySelector('#traffic-pip-chart');
   const visibleStations = new Set(
     Array.from(document.querySelectorAll('.station[data-source]'), station => station.dataset.source),
   );
@@ -23,32 +24,50 @@
   let activeRequest;
   let rendered = false;
 
-  const endpointLabel = {
+  function pointLabel(dataset, points, index) {
+    const value = dataset.data[index]?.y;
+    const point = points[index];
+    if (!Number.isFinite(value) || !point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return;
+    return {dataset, point, text: numbers.format(value)};
+  }
+
+  const chartLabels = {
     id: 'traffic-endpoint-label',
-    afterDatasetsDraw(chart) {
+    afterDatasetsDraw(chart, _args, {description, unit, peakLabel, peakDescription}) {
       const endpoints = [];
+      const peaks = [];
+      const labels = [];
       for (const [datasetIndex, dataset] of chart.data.datasets.entries()) {
-        const pointIndex = dataset.data.length - 1;
-        const value = dataset.data[pointIndex]?.y;
-        if (!chart.isDatasetVisible(datasetIndex) || !Number.isFinite(value)) continue;
-        const point = chart.getDatasetMeta(datasetIndex).data[pointIndex];
-        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
-        endpoints.push({dataset, point, text: numbers.format(value)});
+        if (!chart.isDatasetVisible(datasetIndex)) continue;
+        const points = chart.getDatasetMeta(datasetIndex).data;
+        const endpointIndex = dataset.data.length - 1;
+        const endpoint = pointLabel(dataset, points, endpointIndex);
+        const peak = dataset.peakIndex === endpointIndex ? endpoint : pointLabel(dataset, points, dataset.peakIndex);
+        if (endpoint) {
+          endpoints.push(endpoint);
+          if (endpoint !== peak) labels.push(endpoint);
+        }
+        if (peak) {
+          peaks.push(peak);
+          labels.push({...peak, text: `${peakLabel} ${peak.text}`});
+        }
       }
-      if (!endpoints.length) {
+      if (!labels.length) {
         chart.canvas.removeAttribute('aria-description');
         return;
       }
 
       endpoints.sort((a, b) => a.point.y - b.point.y);
-      const description = endpoints.map(({dataset, text}) => `${dataset.label} ${text} 人`).join('，');
-      chart.canvas.setAttribute('aria-description', `最近完成時段，${description}`);
+      const describe = entries => entries.map(({dataset, text}) => `${dataset.label} ${text}${unit}`).join('，');
+      const latestText = endpoints.length ? `${description}${describe(endpoints)}. ` : '';
+      chart.canvas.setAttribute('aria-description', `${latestText}${peakDescription}${describe(peaks)}.`);
 
+      labels.sort((a, b) => a.point.y - b.point.y);
       const {ctx, chartArea} = chart;
       const inset = Math.min(8, (chartArea.bottom - chartArea.top) / 2);
       const top = chartArea.top + inset;
       const bottom = chartArea.bottom - inset;
-      const spacing = Math.min(16, (bottom - top) / Math.max(1, endpoints.length - 1));
+      const spacing = Math.min(16, (bottom - top) / Math.max(1, labels.length - 1));
       let nextY = top;
       ctx.save();
       ctx.font = '700 13px system-ui, sans-serif';
@@ -57,10 +76,12 @@
       ctx.lineWidth = 3;
       ctx.lineJoin = 'round';
       ctx.strokeStyle = '#0c1a21';
-      for (const [index, {dataset, point, text}] of endpoints.entries()) {
-        const minX = chartArea.left + ctx.measureText(text).width + 4;
-        const x = Math.min(chartArea.right - 4, Math.max(minX, point.x - 7));
-        const maxY = bottom - (endpoints.length - index - 1) * spacing;
+      for (const [index, {dataset, point, text}] of labels.entries()) {
+        const width = ctx.measureText(text).width;
+        const minX = chartArea.left + width + 4;
+        const leftOfPoint = point.x - 7;
+        const x = Math.min(chartArea.right - 4, leftOfPoint >= minX ? leftOfPoint : point.x + width + 7);
+        const maxY = bottom - (labels.length - index - 1) * spacing;
         const y = Math.min(maxY, Math.max(nextY, point.y - 10));
         nextY = y + spacing;
         ctx.fillStyle = dataset.borderColor;
@@ -77,11 +98,11 @@
     return response.json();
   }
 
-  function makeChart(canvas) {
+  function makeChart(canvas, yTitle = 'Crossings') {
     return new Chart(canvas, {
       type: 'line',
       data: {datasets: []},
-      plugins: [endpointLabel],
+      plugins: [chartLabels],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -89,7 +110,10 @@
         parsing: false,
         interaction: {mode: 'index', intersect: false},
         elements: {point: {radius: 0, hoverRadius: 4}, line: {borderWidth: 2.5, tension: 0.25}},
-        plugins: {legend: {display: false}},
+        plugins: {
+          legend: {display: false},
+          [chartLabels.id]: {description: '最近完成時段，', unit: ' 人', peakLabel: '峰值', peakDescription: '各曲線最高值，'},
+        },
         scales: {
           x: {
             type: 'time',
@@ -102,7 +126,7 @@
           y: {
             beginAtZero: true,
             ticks: {color: '#b8cbd7', precision: 0},
-            title: {display: true, text: 'Crossings', color: '#b8cbd7'},
+            title: {display: true, text: yTitle, color: '#b8cbd7'},
             grid: {color: '#9eb8ca22'},
           },
         },
@@ -110,23 +134,37 @@
     });
   }
 
-  function renderChart(direction, buckets, rows) {
-    const id = 'traffic-' + direction.id;
-    const canvas = section.querySelector('#' + id + '-chart');
-    let chart = charts.get(id);
-    if (!chart) {
-      chart = makeChart(canvas);
-      charts.set(id, chart);
-    }
+  function getChart(canvas, yTitle) {
+    if (!charts.has(canvas)) charts.set(canvas, makeChart(canvas, yTitle));
+    return charts.get(canvas);
+  }
 
-    const plotted = rows.filter(row => row.series);
-    chart.data.datasets = plotted.map(row => ({
+  function updateChart(chart, datasets, {min, max}) {
+    for (const dataset of datasets) {
+      dataset.peakIndex = dataset.data.reduce((highest, {y}, index, points) => {
+        const isHighest = Number.isFinite(y) && (highest < 0 || y >= points[highest].y);
+        return isHighest ? index : highest;
+      }, -1);
+    }
+    chart.data.datasets = datasets;
+    const axis = chart.options.scales.x;
+    axis.display = min !== undefined;
+    axis.min = min;
+    axis.max = max;
+    chart.update();
+  }
+
+  function renderChart(direction, buckets, plotted, domain) {
+    const id = 'traffic-' + direction.id;
+    const chart = getChart(section.querySelector('#' + id + '-chart'));
+    const datasets = plotted.map(row => ({
       label: row.label,
       borderColor: row.color,
       backgroundColor: row.color,
+      pointRadius: ({dataIndex, dataset}) => dataIndex === dataset.peakIndex ? 4 : 0,
       data: buckets.map((bucket, index) => ({x: bucket * 1000, y: row.series[direction.field][index]})),
     }));
-    chart.update();
+    updateChart(chart, datasets, domain);
 
     const legend = section.querySelector('#' + id + '-legend');
     legend.replaceChildren(...plotted.map(row => {
@@ -137,9 +175,36 @@
       item.append(swatch, row.label);
       return item;
     }));
-    section.querySelector('#' + id + '-empty').hidden = plotted.some(
-      row => row.series[direction.field].some(value => value > 0),
+    section.querySelector('#' + id + '-empty').hidden = datasets.some(
+      dataset => dataset.data.some(point => point.y > 0),
     );
+  }
+
+  function renderPeopleInPlay(buckets, completedCount, plotted, domain) {
+    if (!pipCanvas) return;
+    const chart = getChart(pipCanvas, 'Net crossings');
+    const currentIndex = buckets.length > completedCount ? completedCount : -1;
+    chart.options.plugins[chartLabels.id] = {
+      description: currentIndex >= 0
+        ? 'Net crossings in the current 20-minute interval, '
+        : 'Net crossings in the latest completed interval, ',
+      unit: '',
+      peakLabel: 'Peak',
+      peakDescription: 'Peak ',
+    };
+    const data = plotted.length ? buckets.map((bucket, index) => ({
+      x: bucket * 1000,
+      y: plotted.reduce((net, {series}) => net + series.a_to_b[index] - series.b_to_a[index], 0),
+    })) : [];
+    const datasets = data.length ? [{
+      label: 'People in Play',
+      borderColor: '#5ce08a', backgroundColor: '#5ce08a', tension: 0,
+      pointRadius: ({dataIndex, dataset}) => dataIndex === currentIndex || dataIndex === dataset.peakIndex ? 4 : 0,
+      segment: {borderDash: ({p1DataIndex}) => p1DataIndex === currentIndex ? [5, 4] : undefined},
+      data,
+    }] : [];
+    updateChart(chart, datasets, domain);
+    section.querySelector('#traffic-pip-empty').hidden = data.length > 0;
   }
 
   function reportAge(lastSeen, now) {
@@ -150,7 +215,7 @@
     return new Date(lastSeen * 1000).toLocaleString();
   }
 
-  function renderTable(rows, now) {
+  function renderTable(rows, now, completedCount) {
     const sum = values => values.reduce((total, count) => total + count, 0);
     tableBody.replaceChildren(...rows.map(row => {
       const entry = document.createElement('tr');
@@ -168,7 +233,7 @@
       for (const {field} of directions) {
         const count = entry.insertCell();
         count.className = 'traffic-count';
-        count.textContent = numbers.format(sum(row.series?.[field] ?? []));
+        count.textContent = numbers.format(sum(row.series?.[field].slice(0, completedCount) ?? []));
       }
 
       const age = entry.insertCell();
@@ -192,27 +257,25 @@
       ]);
       if (request.signal.aborted) return;
 
-      const firstIncomplete = series.buckets.findIndex(bucket => bucket + series.bucket_seconds > series.now);
-      const completedBuckets = firstIncomplete === -1 ? series.buckets : series.buckets.slice(0, firstIncomplete);
+      const buckets = series.buckets.filter(bucket => bucket <= series.now);
+      const completedBuckets = buckets.filter(bucket => bucket + series.bucket_seconds <= series.now);
+      const domain = buckets.length ? {
+        min: buckets[0] * 1000,
+        max: buckets.length === 1 ? (buckets[0] + series.bucket_seconds) * 1000 - 1 : buckets.at(-1) * 1000,
+      } : {};
       const colorByName = new Map(
         Object.keys(series.sources).map((name, index) => [name, colors[index % colors.length]]),
       );
       const rows = sources
         .filter(source => visibleStations.has(source.name))
-        .map(source => {
-          const counts = series.sources[source.name];
-          return {
-            ...source,
-            label: source.label || source.name,
-            color: colorByName.get(source.name),
-            series: counts && {
-              a_to_b: counts.a_to_b.slice(0, completedBuckets.length),
-              b_to_a: counts.b_to_a.slice(0, completedBuckets.length),
-            },
-          };
-        });
+        .map(source => ({
+          ...source,
+          label: source.label || source.name,
+          color: colorByName.get(source.name),
+          series: series.sources[source.name],
+        }));
 
-      renderTable(rows, series.now);
+      renderTable(rows, series.now, completedBuckets.length);
       rendered = true;
       if (typeof Chart !== 'function') {
         status.textContent = 'Charts could not load. The source table is up to date.';
@@ -220,7 +283,9 @@
         return;
       }
 
-      for (const direction of directions) renderChart(direction, completedBuckets, rows);
+      const plotted = rows.filter(row => row.series);
+      for (const direction of directions) renderChart(direction, completedBuckets, plotted, domain);
+      renderPeopleInPlay(buckets, completedBuckets.length, plotted, domain);
       const reporting = rows.filter(row => row.last_seen && series.now - row.last_seen < reportingWindow).length;
       const stationLabel = rows.length === 1 ? 'source' : 'sources';
       status.textContent = reporting + ' of ' + rows.length + ' ' + stationLabel + ' reporting · Refreshes every 30 seconds';

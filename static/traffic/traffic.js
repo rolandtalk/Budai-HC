@@ -23,6 +23,54 @@
   let activeRequest;
   let rendered = false;
 
+  const endpointLabel = {
+    id: 'traffic-endpoint-label',
+    afterDatasetsDraw(chart) {
+      const endpoints = [];
+      for (const [datasetIndex, dataset] of chart.data.datasets.entries()) {
+        const pointIndex = dataset.data.length - 1;
+        const value = dataset.data[pointIndex]?.y;
+        if (!chart.isDatasetVisible(datasetIndex) || !Number.isFinite(value)) continue;
+        const point = chart.getDatasetMeta(datasetIndex).data[pointIndex];
+        if (!point || !Number.isFinite(point.x) || !Number.isFinite(point.y)) continue;
+        endpoints.push({dataset, point, text: numbers.format(value)});
+      }
+      if (!endpoints.length) {
+        chart.canvas.removeAttribute('aria-description');
+        return;
+      }
+
+      endpoints.sort((a, b) => a.point.y - b.point.y);
+      const description = endpoints.map(({dataset, text}) => `${dataset.label} ${text} 人`).join('，');
+      chart.canvas.setAttribute('aria-description', `最近完成時段，${description}`);
+
+      const {ctx, chartArea} = chart;
+      const inset = Math.min(8, (chartArea.bottom - chartArea.top) / 2);
+      const top = chartArea.top + inset;
+      const bottom = chartArea.bottom - inset;
+      const spacing = Math.min(16, (bottom - top) / Math.max(1, endpoints.length - 1));
+      let nextY = top;
+      ctx.save();
+      ctx.font = '700 13px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#0c1a21';
+      for (const [index, {dataset, point, text}] of endpoints.entries()) {
+        const minX = chartArea.left + ctx.measureText(text).width + 4;
+        const x = Math.min(chartArea.right - 4, Math.max(minX, point.x - 7));
+        const maxY = bottom - (endpoints.length - index - 1) * spacing;
+        const y = Math.min(maxY, Math.max(nextY, point.y - 10));
+        nextY = y + spacing;
+        ctx.fillStyle = dataset.borderColor;
+        ctx.strokeText(text, x, y);
+        ctx.fillText(text, x, y);
+      }
+      ctx.restore();
+    },
+  };
+
   async function getJson(url, signal) {
     const response = await fetch(url, {signal, cache: 'no-store'});
     if (!response.ok) throw new Error('Traffic request returned HTTP ' + response.status);
@@ -33,6 +81,7 @@
     return new Chart(canvas, {
       type: 'line',
       data: {datasets: []},
+      plugins: [endpointLabel],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -143,17 +192,25 @@
       ]);
       if (request.signal.aborted) return;
 
+      const firstIncomplete = series.buckets.findIndex(bucket => bucket + series.bucket_seconds > series.now);
+      const completedBuckets = firstIncomplete === -1 ? series.buckets : series.buckets.slice(0, firstIncomplete);
       const colorByName = new Map(
         Object.keys(series.sources).map((name, index) => [name, colors[index % colors.length]]),
       );
       const rows = sources
         .filter(source => visibleStations.has(source.name))
-        .map(source => ({
-          ...source,
-          label: source.label || source.name,
-          color: colorByName.get(source.name),
-          series: series.sources[source.name],
-        }));
+        .map(source => {
+          const counts = series.sources[source.name];
+          return {
+            ...source,
+            label: source.label || source.name,
+            color: colorByName.get(source.name),
+            series: counts && {
+              a_to_b: counts.a_to_b.slice(0, completedBuckets.length),
+              b_to_a: counts.b_to_a.slice(0, completedBuckets.length),
+            },
+          };
+        });
 
       renderTable(rows, series.now);
       rendered = true;
@@ -163,7 +220,7 @@
         return;
       }
 
-      for (const direction of directions) renderChart(direction, series.buckets, rows);
+      for (const direction of directions) renderChart(direction, completedBuckets, rows);
       const reporting = rows.filter(row => row.last_seen && series.now - row.last_seen < reportingWindow).length;
       const stationLabel = rows.length === 1 ? 'source' : 'sources';
       status.textContent = reporting + ' of ' + rows.length + ' ' + stationLabel + ' reporting · Refreshes every 30 seconds';

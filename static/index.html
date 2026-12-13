@@ -170,7 +170,7 @@ CCB2 → ROPIONE HC2 ────────────┴→ ROPICOMM-NEW Bud
   </section>
   <section class="traffic" id="traffic-statistics" aria-labelledby="traffic-title">
     <div class="section-head">
-      <div><h2 id="traffic-title">Traffic statistics</h2><p class="traffic-status-note">Crossings in 20-minute intervals.</p></div>
+      <div><h2 id="traffic-title">Traffic statistics</h2><p class="traffic-status-note">Crossings in completed 20-minute intervals.</p></div>
       <div class="traffic-controls">
         <label for="traffic-range">Range</label>
         <select id="traffic-range">
@@ -185,21 +185,21 @@ CCB2 → ROPIONE HC2 ────────────┴→ ROPICOMM-NEW Bud
     <p class="traffic-status" id="traffic-status" role="status">Loading traffic statistics…</p>
     <div class="grid">
       <section class="traffic-card" aria-labelledby="traffic-ab-heading">
-        <h3 id="traffic-ab-heading">A → B traffic</h3>
-        <ul class="traffic-legend" id="traffic-ab-legend" aria-label="A to B chart legend"></ul>
-        <div class="traffic-chart"><canvas id="traffic-ab-chart" role="img" aria-label="A to B crossings by station in 20-minute intervals"></canvas><p id="traffic-ab-empty" hidden>No crossings in this range.</p></div>
+        <h3 id="traffic-ab-heading" lang="zh-Hant">進場</h3>
+        <ul class="traffic-legend" id="traffic-ab-legend" aria-label="進場圖例" lang="zh-Hant"></ul>
+        <div class="traffic-chart"><canvas id="traffic-ab-chart" role="img" aria-label="進場人數（每 20 分鐘，按測站）" lang="zh-Hant"></canvas><p id="traffic-ab-empty" hidden>No crossings in this range.</p></div>
       </section>
       <section class="traffic-card" aria-labelledby="traffic-ba-heading">
-        <h3 id="traffic-ba-heading">B → A traffic</h3>
-        <ul class="traffic-legend" id="traffic-ba-legend" aria-label="B to A chart legend"></ul>
-        <div class="traffic-chart"><canvas id="traffic-ba-chart" role="img" aria-label="B to A crossings by station in 20-minute intervals"></canvas><p id="traffic-ba-empty" hidden>No crossings in this range.</p></div>
+        <h3 id="traffic-ba-heading" lang="zh-Hant">離場</h3>
+        <ul class="traffic-legend" id="traffic-ba-legend" aria-label="離場圖例" lang="zh-Hant"></ul>
+        <div class="traffic-chart"><canvas id="traffic-ba-chart" role="img" aria-label="離場人數（每 20 分鐘，按測站）" lang="zh-Hant"></canvas><p id="traffic-ba-empty" hidden>No crossings in this range.</p></div>
       </section>
     </div>
     <section class="traffic-card traffic-table" aria-labelledby="traffic-table-heading">
       <h3 id="traffic-table-heading">Crossings by source</h3>
       <div class="traffic-table-scroll" tabindex="0" role="region" aria-labelledby="traffic-table-heading">
         <table>
-          <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col" class="traffic-count">A → B</th><th scope="col" class="traffic-count">B → A</th><th scope="col">Last report</th></tr></thead>
+          <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col" class="traffic-count" lang="zh-Hant">進場</th><th scope="col" class="traffic-count" lang="zh-Hant">離場</th><th scope="col">Last report</th></tr></thead>
           <tbody id="traffic-sources"></tbody>
         </table>
       </div>
@@ -366,6 +366,6 @@ poll();
 </script>
   <script defer src="/assets/traffic/chart.umd.min.js"></script>
   <script defer src="/assets/traffic/chartjs-adapter.min.js"></script>
-  <script defer src="/assets/traffic/traffic.js?v=e3b5066bd3a4"></script>
+  <script defer src="/assets/traffic/traffic.js?v=2469a7413731"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 """Export local HC2 state and previews to the Budai monitor with an offline queue."""
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import sqlite3
@@ -54,6 +55,21 @@ def get_bytes(url: str, timeout: int = 8) -> bytes:
     request = urllib.request.Request(url, headers={"Cache-Control": "no-cache", "User-Agent": "Budai-Exporter/1.0"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         return response.read()
+
+
+def is_jpeg(content: bytes) -> bool:
+    return content.startswith(b"\xff\xd8") and content.endswith(b"\xff\xd9")
+
+
+def get_preview() -> bytes:
+    if HC2_FRAME_PATH == "/frame.jpg":
+        try:
+            matched = get_bytes(f"{HC2_URL}/budai-frame.jpg", timeout=3)
+            if is_jpeg(matched):
+                return matched
+        except (OSError, http.client.HTTPException):
+            pass
+    return get_bytes(f"{HC2_URL}{HC2_FRAME_PATH}")
 
 
 def post_json(path: str, payload: dict, timeout: int = 12) -> None:
@@ -158,8 +174,8 @@ def run() -> None:
             event_id = enqueue(connection, state)
             flush(connection)
             if state.get("status") == "running":
-                preview = get_bytes(f"{HC2_URL}{HC2_FRAME_PATH}")
-                if preview.startswith(b"\xff\xd8") and preview.endswith(b"\xff\xd9"):
+                preview = get_preview()
+                if is_jpeg(preview):
                     post_preview(event_id, preview)
             print(f"[{time.strftime('%Y-%m-%dT%H:%M:%S%z')}] exported {SOURCE_ID}", flush=True)
         except Exception as error:

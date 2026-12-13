@@ -5,7 +5,7 @@ import runpy
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, call, patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,11 +18,13 @@ class ExporterTest(unittest.TestCase):
         self.directory = Path(temporary.name)
         self.rotation = self.directory / "rotation"
 
-    def load_exporter(self, source):
+    def load_exporter(self, source, frame_path="/frame.jpg"):
         env = {
             "BUDAI_SOURCE_ID": source,
             "BUDAI_API_KEY": "fixture",
             "BUDAI_HC_URL": "http://localhost",
+            "BUDAI_HC2_URL": "http://127.0.0.1:8102",
+            "BUDAI_HC2_FRAME_PATH": frame_path,
             "BUDAI_EXPORT_DB": str(self.directory / f"{source}.sqlite3"),
             "HC2_PREVIEW_ROTATION_FILE": str(self.rotation),
         }
@@ -99,3 +101,31 @@ class ExporterTest(unittest.TestCase):
         with self.assertRaises(StopIteration):
             exporter["run"]()
         self.assertEqual(calls, [])
+
+    def test_uses_frame_matched_to_recognition_boxes(self):
+        get_preview = self.load_exporter("ropione-ccb2")["get_preview"]
+        jpeg = b"\xff\xd8matched\xff\xd9"
+        get_bytes = Mock(return_value=jpeg)
+        with patch.dict(get_preview.__globals__, {"get_bytes": get_bytes}):
+            self.assertEqual(get_preview(), jpeg)
+        get_bytes.assert_called_once_with("http://127.0.0.1:8102/budai-frame.jpg", timeout=3)
+
+    def test_falls_back_to_raw_frame_when_match_is_unavailable(self):
+        get_preview = self.load_exporter("ropione-ccb2")["get_preview"]
+        jpeg = b"\xff\xd8raw\xff\xd9"
+        for failure in (TimeoutError(), b"not a JPEG"):
+            with self.subTest(failure=type(failure).__name__):
+                get_bytes = Mock(side_effect=[failure, jpeg])
+                with patch.dict(get_preview.__globals__, {"get_bytes": get_bytes}):
+                    self.assertEqual(get_preview(), jpeg)
+                self.assertEqual(get_bytes.call_args_list, [
+                    call("http://127.0.0.1:8102/budai-frame.jpg", timeout=3),
+                    call("http://127.0.0.1:8102/frame.jpg"),
+                ])
+
+    def test_custom_frame_path_does_not_request_matched_frame(self):
+        get_preview = self.load_exporter("ropione-ccb2", "/custom.jpg")["get_preview"]
+        get_bytes = Mock(return_value=b"\xff\xd8\xff\xd9")
+        with patch.dict(get_preview.__globals__, {"get_bytes": get_bytes}):
+            get_preview()
+        get_bytes.assert_called_once_with("http://127.0.0.1:8102/custom.jpg")

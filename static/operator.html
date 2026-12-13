@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Budai Human Counts</title>
+  <style>
+    :root { color-scheme:dark; font-family:system-ui,sans-serif; background:#0b1822; color:#e6f4fa; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; }
+    main { box-sizing:border-box; width:min(420px,calc(100% - 32px)); padding:28px; border:1px solid #3a6071; border-radius:20px; background:#102332; }
+    h1 { margin:0 0 20px; font-size:1.65rem; }
+    p { color:#bfd0da; }
+    a { color:#bceff7; }
+  </style>
+  <script src="https://accounts.google.com/gsi/client" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Budai owner sign-in</h1>
+    <div id="sign-in" data-client-id="<!-- GOOGLE_CLIENT_ID -->" data-nonce="<!-- GOOGLE_NONCE -->"></div>
+    <p id="status" role="status"></p>
+    <a href="/">Back to the dashboard</a>
+  </main>
+  <script>
+    const button = document.getElementById('sign-in');
+    const statusMessage = document.getElementById('status');
+    let pending = false;
+
+    async function signIn(response) {
+      if (pending || typeof response.credential !== 'string') return;
+      pending = true;
+      statusMessage.textContent = 'Signing in…';
+      try {
+        const result = await fetch('/operator/login', {
+          method: 'POST', credentials: 'same-origin',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({credential: response.credential}),
+        });
+        if (result.ok) {
+          location.replace('/');
+          return;
+        }
+        statusMessage.textContent = 'Sign-in was denied. Use the authorized Google account or reload to try again.';
+      } catch {
+        statusMessage.textContent = 'Could not reach Budai. Try again.';
+      } finally {
+        pending = false;
+      }
+    }
+
+    window.addEventListener('load', () => {
+      const signInWithGoogle = window.google?.accounts?.id;
+      if (!signInWithGoogle) {
+        statusMessage.textContent = 'Google sign-in could not load. Reload to try again.';
+        return;
+      }
+      signInWithGoogle.initialize({
+        client_id: button.dataset.clientId, nonce: button.dataset.nonce,
+        ux_mode: 'popup', auto_select: false, callback: signIn,
+      });
+      signInWithGoogle.renderButton(button, {theme: 'outline', size: 'large'});
+    });
+  </script>
+</body>
+</html>

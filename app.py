@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import http.client
 import hmac
 import json
 import os
@@ -11,12 +12,18 @@ import time
 import urllib.error
 import urllib.request
 from contextlib import asynccontextmanager, contextmanager
+from html import escape
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from pydantic import BaseModel, Field
+
+from operator_auth import (
+    GoogleOperatorAuth, LOGIN_COOKIE, LOGIN_SECONDS, OWNER_COOKIE, SESSION_SECONDS, SITE_ORIGIN,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -28,6 +35,24 @@ STAT_KEYS = json.loads(os.environ.get("BUDAI_STAT_KEYS_JSON", "{}"))
 ALLOWED_SOURCES = ("ropi-ccb3", "ropione-ccb2", "ropitwo")
 SOURCE_ID_PATTERN = "^(?:" + "|".join(re.escape(source_id) for source_id in ALLOWED_SOURCES) + ")$"
 MAX_PREVIEW_BYTES = 2_500_000
+TRAFFIC_SCRIPTS = {"chart.umd.min.js", "chartjs-adapter.min.js", "traffic.js"}
+STAT_RESPONSE_HEADERS = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
+OPERATOR_CACHE_HEADERS = {"Cache-Control": "private, no-store", "Vary": "Cookie"}
+COOKIE_OPTIONS = {"secure": True, "httponly": True, "samesite": "lax", "path": "/"}
+OPERATOR_BLOCK = re.compile(r"<!-- OPERATOR:START -->(.*?)<!-- OPERATOR:END -->", re.DOTALL)
+INDEX_TEMPLATE = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+PUBLIC_INDEX = OPERATOR_BLOCK.sub("", INDEX_TEMPLATE)
+OPERATOR_INDEX = OPERATOR_BLOCK.sub(r"\1", INDEX_TEMPLATE)
+LOGIN_PAGE = (ROOT / "static" / "operator.html").read_text(encoding="utf-8")
+operator_auth = GoogleOperatorAuth.from_environment()
+
+
+class NoStatRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+stat_reader = urllib.request.build_opener(NoStatRedirect)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS reports (
@@ -293,6 +318,44 @@ def preview(source_id: str):
     return FileResponse(path, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
+def read_stat_json(resource: str, request: Request) -> Response:
+    query = urlencode(request.query_params.multi_items())
+    url = f"{STAT_URL}/api/{resource}" + (f"?{query}" if query else "")
+    upstream_request = urllib.request.Request(url, headers={"Accept": "application/json"}, method="GET")
+    try:
+        try:
+            upstream = stat_reader.open(upstream_request, timeout=5)
+        except urllib.error.HTTPError as error:
+            upstream = error
+        with upstream:
+            content_type = upstream.headers.get("Content-Type", "")
+            if not 300 <= upstream.status < 400 and upstream.headers.get_content_type() == "application/json":
+                return Response(upstream.read(), status_code=upstream.status, media_type=content_type,
+                                headers=STAT_RESPONSE_HEADERS)
+    except (OSError, ValueError, http.client.HTTPException):
+        pass
+    return JSONResponse({"detail": "Traffic statistics unavailable"}, status_code=502, headers=STAT_RESPONSE_HEADERS)
+
+
+@app.get("/api/stat/series")
+def stat_series(request: Request):
+    return read_stat_json("series", request)
+
+
+@app.get("/api/stat/sources")
+def stat_sources(request: Request):
+    return read_stat_json("sources", request)
+
+
+@app.get("/assets/traffic/{name}", include_in_schema=False)
+def traffic_script(name: str):
+    path = ROOT / "static" / "traffic" / name
+    if name not in TRAFFIC_SCRIPTS or not path.is_file():
+        raise HTTPException(404, "Unknown traffic script")
+    return FileResponse(path, media_type="application/javascript",
+                        headers={"Cache-Control": "no-cache", "X-Content-Type-Options": "nosniff"})
+
+
 @app.get("/health")
 def health():
     with db() as connection:
@@ -302,6 +365,62 @@ def health():
 
 
 @app.get("/")
-def index():
-    return FileResponse(ROOT / "static" / "index.html")
+def index(request: Request):
+    if operator_auth.has_owner_session(request.cookies.get(OWNER_COOKIE)):
+        content = OPERATOR_INDEX
+    else:
+        content = PUBLIC_INDEX
+    return HTMLResponse(content, headers=OPERATOR_CACHE_HEADERS)
+
+
+@app.get("/operator", include_in_schema=False)
+def operator(request: Request):
+    if operator_auth.has_owner_session(request.cookies.get(OWNER_COOKIE)):
+        return RedirectResponse("/", status_code=303, headers=OPERATOR_CACHE_HEADERS)
+    if not operator_auth.configured:
+        return HTMLResponse("<p>Owner sign-in is unavailable.</p>", status_code=503, headers=OPERATOR_CACHE_HEADERS)
+    nonce, challenge = operator_auth.create_challenge()
+    content = LOGIN_PAGE.replace("<!-- GOOGLE_CLIENT_ID -->", escape(operator_auth.client_id, quote=True))
+    content = content.replace("<!-- GOOGLE_NONCE -->", escape(nonce, quote=True))
+    response = HTMLResponse(content, headers={**OPERATOR_CACHE_HEADERS,
+                                            "Cross-Origin-Opener-Policy": "same-origin-allow-popups"})
+    response.set_cookie(LOGIN_COOKIE, challenge, max_age=LOGIN_SECONDS, **COOKIE_OPTIONS)
+    return response
+
+
+@app.post("/operator/login", include_in_schema=False)
+async def operator_login(request: Request):
+    if request.headers.getlist("origin") != [SITE_ORIGIN]:
+        return Response(status_code=403, headers=OPERATOR_CACHE_HEADERS)
+    if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
+        return Response(status_code=415, headers=OPERATOR_CACHE_HEADERS)
+    body = bytearray()
+    async for chunk in request.stream():
+        if len(body) + len(chunk) > 16_384:
+            return Response(status_code=413, headers=OPERATOR_CACHE_HEADERS)
+        body.extend(chunk)
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return Response(status_code=400, headers=OPERATOR_CACHE_HEADERS)
+    credential = payload.get("credential") if isinstance(payload, dict) else None
+    if not isinstance(credential, str) or not credential:
+        return Response(status_code=400, headers=OPERATOR_CACHE_HEADERS)
+    session = await asyncio.to_thread(operator_auth.authenticate, credential, request.cookies.get(LOGIN_COOKIE))
+    if session is None:
+        return Response(status_code=403, headers=OPERATOR_CACHE_HEADERS)
+    response = Response(status_code=204, headers=OPERATOR_CACHE_HEADERS)
+    response.set_cookie(OWNER_COOKIE, session, max_age=SESSION_SECONDS, **COOKIE_OPTIONS)
+    response.delete_cookie(LOGIN_COOKIE, **COOKIE_OPTIONS)
+    return response
+
+
+@app.post("/operator/logout", include_in_schema=False)
+def operator_logout(request: Request):
+    if request.headers.getlist("origin") != [SITE_ORIGIN]:
+        return Response(status_code=403, headers=OPERATOR_CACHE_HEADERS)
+    response = RedirectResponse("/", status_code=303, headers=OPERATOR_CACHE_HEADERS)
+    response.delete_cookie(OWNER_COOKIE, **COOKIE_OPTIONS)
+    response.delete_cookie(LOGIN_COOKIE, **COOKIE_OPTIONS)
+    return response
 

@@ -12,16 +12,14 @@
     body { margin:0; min-height:100vh; color:var(--text); font-family:Inter,"Noto Sans TC",system-ui,sans-serif; background:radial-gradient(circle at 10% 0,rgba(77,216,237,.16),transparent 34rem),radial-gradient(circle at 90% 30%,rgba(184,239,101,.1),transparent 30rem),var(--bg); }
     a { color:inherit; }
     .shell { width:min(1180px,calc(100% - 32px)); margin:auto; padding:38px 0 30px; }
-    .hero { display:flex; justify-content:space-between; align-items:flex-start; gap:24px; margin-bottom:30px; }
+    .hero { margin-bottom:30px; }
     .eyebrow { color:var(--cyan); font-size:.74rem; font-weight:900; letter-spacing:.16em; text-transform:uppercase; }
     .title-row { display:flex; align-items:flex-end; flex-wrap:wrap; gap:14px; }
     h1 { margin:9px 0 0; font-size:clamp(2.6rem,8vw,5.7rem); line-height:.92; letter-spacing:-.065em; }
-    .intro { max-width:690px; margin:18px 0 0; color:#bfd0da; font-size:1.03rem; line-height:1.7; }
-    .hero-actions { flex:none; display:flex; flex-wrap:wrap; gap:9px; }
-    .pill-button,.stat-link { display:inline-flex; align-items:center; justify-content:center; padding:11px 16px; border:1px solid #4c6979; border-radius:999px; color:#dffaff; background:rgba(16,35,50,.8); font:850 .8rem/1 Inter,"Noto Sans TC",system-ui,sans-serif; text-decoration:none; cursor:pointer; }
-    .pill-button { border-color:#4e8790; color:#e9feff; }
-    .pill-button:hover,.stat-link:hover { border-color:var(--cyan); background:rgba(28,62,76,.9); }
-    .remark-dialog { width:min(720px,calc(100% - 28px)); padding:0; border:1px solid #3a6071; border-radius:24px; color:var(--text); background:linear-gradient(150deg,#102b3b,#091823); box-shadow:0 30px 100px rgba(0,0,0,.65); }
+    <!-- OPERATOR:START -->.pill-button,<!-- OPERATOR:END -->.stat-link { display:inline-flex; align-items:center; justify-content:center; padding:11px 16px; border:1px solid #4c6979; border-radius:999px; color:#dffaff; background:rgba(16,35,50,.8); font:850 .8rem/1 Inter,"Noto Sans TC",system-ui,sans-serif; text-decoration:none; cursor:pointer; }
+    <!-- OPERATOR:START -->.pill-button { border-color:#4e8790; color:#e9feff; }
+<!-- OPERATOR:END -->    <!-- OPERATOR:START -->.pill-button:hover,<!-- OPERATOR:END -->.stat-link:hover { border-color:var(--cyan); background:rgba(28,62,76,.9); }
+    <!-- OPERATOR:START -->.remark-dialog { width:min(720px,calc(100% - 28px)); padding:0; border:1px solid #3a6071; border-radius:24px; color:var(--text); background:linear-gradient(150deg,#102b3b,#091823); box-shadow:0 30px 100px rgba(0,0,0,.65); }
     .remark-dialog::backdrop { background:rgba(1,8,13,.78); backdrop-filter:blur(8px); }
     .remark-card { padding:25px; }
     .remark-head { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin-bottom:20px; }
@@ -33,7 +31,7 @@
     .remark-label { margin-bottom:9px; color:var(--cyan); font-size:.7rem; font-weight:900; letter-spacing:.11em; text-transform:uppercase; }
     .remark-list { margin:0; padding-left:18px; color:#d9e8ef; line-height:1.7; }
     .remark-list a { color:#bceff7; text-underline-offset:3px; }
-    .architecture { overflow:auto; margin:0; padding:14px; border-radius:11px; color:#dffaff; background:#041019; font:700 .82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; }
+    .architecture { overflow:auto; margin:0; padding:14px; border-radius:11px; color:#dffaff; background:#041019; font:700 .82rem/1.55 ui-monospace,SFMono-Regular,Menlo,monospace; }<!-- OPERATOR:END -->
     .summary { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:13px; margin-bottom:32px; }
     .metric { padding:17px 18px; border:1px solid var(--line); border-radius:17px; background:linear-gradient(155deg,rgba(16,35,50,.95),rgba(9,25,36,.95)); box-shadow:0 18px 45px rgba(0,0,0,.22); }
     .metric .k { color:var(--muted); font-size:.69rem; font-weight:850; letter-spacing:.09em; text-transform:uppercase; }
@@ -45,15 +43,19 @@
     .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
     .station { overflow:hidden; border:1px solid var(--line); border-radius:23px; background:linear-gradient(150deg,var(--panel),var(--panel2)); box-shadow:0 26px 70px rgba(0,0,0,.3); }
     .station[data-fresh="true"] { border-color:#387b7c; }
-    .preview { position:relative; aspect-ratio:16/9; background:#03080d; }
-    .preview img { width:100%; height:100%; object-fit:cover; display:block; }
-    .preview img[data-rotation="180"] { transform:rotate(180deg); }
-    .preview img:is([data-rotation="90"],[data-rotation="270"]) {
-      position:absolute; top:50%; left:50%; width:56.25%; height:56.25%;
+    .preview { position:relative; overflow:hidden; aspect-ratio:16/9; background:#03080d; }
+    .preview-frame { position:absolute; inset:0; overflow:hidden; }
+    .preview-frame img,.preview-boxes { display:block; width:100%; height:100%; }
+    .preview-frame img { object-fit:cover; }
+    .preview-boxes { position:absolute; inset:0; pointer-events:none; }
+    .preview-boxes rect { fill:none; stroke-width:2px; vector-effect:non-scaling-stroke; }
+    .preview-frame[data-rotation="180"] { transform:rotate(180deg); }
+    .preview-frame:is([data-rotation="90"],[data-rotation="270"]) {
+      inset:auto; top:50%; left:50%; width:56.25%; height:56.25%;
     }
-    .preview img[data-rotation="90"] { transform:translate(-50%,-50%) rotate(90deg); }
-    .preview img[data-rotation="270"] { transform:translate(-50%,-50%) rotate(270deg); }
-    .preview .waiting { position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); background:linear-gradient(135deg,#07121b,#102332); }
+    .preview-frame[data-rotation="90"] { transform:translate(-50%,-50%) rotate(90deg); }
+    .preview-frame[data-rotation="270"] { transform:translate(-50%,-50%) rotate(270deg); }
+    .preview .waiting { position:absolute; z-index:1; inset:0; display:grid; place-items:center; color:var(--muted); background:linear-gradient(135deg,#07121b,#102332); }
     .preview.has-image .waiting { display:none; }
     .preview-state { position:absolute; z-index:2; left:12px; right:12px; bottom:12px; display:flex; justify-content:space-between; gap:12px; padding:8px 10px; border:1px solid rgba(255,255,255,.14); border-radius:10px; background:rgba(2,8,13,.78); font-size:.73rem; font-weight:800; }
     .station-body { padding:23px; }
@@ -71,16 +73,52 @@
     .details { display:flex; flex-wrap:wrap; gap:7px; margin-top:14px; }
     .details span { padding:5px 8px; border:1px solid rgba(148,163,184,.18); border-radius:7px; color:#b7c8d3; font-size:.7rem; }
     footer { display:flex; justify-content:space-between; gap:20px; padding:28px 2px 0; color:#718896; font-size:.75rem; }
-    @media(max-width:760px) { .hero { display:block; } .hero-actions { margin-top:18px; } .remark-grid { grid-template-columns:1fr; } .remark-section.full { grid-column:auto; } .summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .section-head { display:block; } .section-note { margin-top:8px; text-align:left; } .grid { grid-template-columns:1fr; } .station-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } footer { display:block; line-height:1.7; } }
+    @media(max-width:760px) { <!-- OPERATOR:START -->.remark-grid { grid-template-columns:1fr; } .remark-section.full { grid-column:auto; }<!-- OPERATOR:END --> .summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .section-head { display:block; } .section-note { margin-top:8px; text-align:left; } .grid { grid-template-columns:1fr; } .station-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } footer { display:block; line-height:1.7; } }
+    .traffic { margin-top:38px; }
+    .traffic-controls { display:flex; align-items:center; gap:10px; }
+    .traffic-controls label { color:var(--muted); font-size:.85rem; font-weight:750; }
+    .traffic-controls select { max-width:100%; color:var(--text); color-scheme:dark; font:inherit; font-size:.85rem; border:1px solid #4c6979; border-radius:9px; background:var(--panel); padding:9px 12px; }
+    .traffic-status-note { margin:5px 0 0; color:var(--muted); font-size:.85rem; }
+    .traffic-status { margin:0 0 14px; min-height:1.4em; color:var(--muted); font-size:.85rem; }
+    .traffic-status[data-error="true"] { color:#ffb4bf; }
+    .traffic-card { min-width:0; padding:18px; border:1px solid var(--line); border-radius:18px; background:linear-gradient(150deg,var(--panel),var(--panel2)); }
+    .traffic-card h3 { margin:0 0 12px; font-size:1.15rem; }
+    .traffic-legend { display:flex; flex-wrap:wrap; gap:7px 14px; min-height:1.4em; margin:0 0 12px; padding:0; list-style:none; color:#c9d9e3; font-size:.8rem; }
+    .traffic-legend li { display:flex; align-items:center; gap:7px; }
+    .traffic-legend i { width:15px; height:3px; border-radius:2px; background:var(--series-color); }
+    .traffic-chart { position:relative; height:280px; }
+    .traffic-chart p { position:absolute; top:40%; left:10px; right:10px; color:var(--muted); text-align:center; pointer-events:none; }
+    .traffic-table { margin-top:20px; }
+    .traffic-table-scroll { overflow-x:auto; }
+    .traffic-table table { width:100%; min-width:490px; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+    .traffic-table th,.traffic-table td { padding:10px; border-bottom:1px solid var(--line); text-align:left; font-size:.88rem; }
+    .traffic-table thead th { color:var(--muted); font-size:.74rem; font-weight:850; text-transform:uppercase; white-space:nowrap; }
+    .traffic-table tbody tr:last-child > * { border-bottom:0; }
+    .traffic-table tbody th { color:var(--text); }
+    .traffic-table .traffic-count { text-align:right; }
+    .traffic-table .traffic-reported { white-space:nowrap; }
+    .traffic-table .traffic-state { font-weight:750; color:var(--muted); }
+    .traffic-table .traffic-state[data-reporting="true"] { color:var(--lime); }
+    @media(max-width:760px) {
+      .traffic-controls { margin-top:12px; }
+      .traffic-card { padding:14px; }
+      .traffic-chart { height:240px; }
+    }
   </style>
 </head>
 <body>
 <main class="shell">
   <header class="hero">
-    <div><div class="eyebrow">BUDAI EVENT · EDGE VISION</div><div class="title-row"><h1>Budai · Human Counts</h1><button class="pill-button" id="remark-open" type="button">Remark</button></div><p class="intro">ROPITWO and ROPIONE report camera previews and pedestrian crossings to ROPICOMM-NEW.</p></div>
-    <div class="hero-actions"><a class="stat-link" href="https://camstat.usdollar.win/" data-lan-stats>Traffic charts ↗</a></div>
+    <div class="eyebrow">BUDAI EVENT · EDGE VISION</div>
+    <div class="title-row">
+      <h1>Budai · Human Counts</h1>
+      <!-- OPERATOR:START -->
+      <button class="pill-button" id="remark-open" type="button">Remark</button>
+      <form method="post" action="/operator/logout"><button class="pill-button" type="submit">Sign out</button></form>
+      <!-- OPERATOR:END -->
+    </div>
   </header>
-  <dialog class="remark-dialog" id="remark-dialog" aria-labelledby="remark-title">
+  <!-- OPERATOR:START --><dialog class="remark-dialog" id="remark-dialog" aria-labelledby="remark-title">
     <div class="remark-card">
       <div class="remark-head"><div><div class="eyebrow">SYSTEM REMARK</div><h2 id="remark-title">Budai Cam Deployment Map</h2></div><button class="remark-close" id="remark-close" type="button" aria-label="Close remark">×</button></div>
       <div class="remark-grid">
@@ -88,16 +126,16 @@
         <section class="remark-section">
           <div class="remark-label">HC2 remote controls</div>
           <ul class="remark-list">
-            <li><a href="https://hc2ropitwo.usdollar.win/" target="_blank" rel="noopener" data-lan-hc2="ropitwo">ROPITWO · Local IMX708</a></li>
-            <li><a href="https://hc2ropione.usdollar.win/" data-lan-hc2="ropione" target="_blank" rel="noopener">ROPIONE + CCB2</a></li>
+            <li><a href="https://hc2ropitwo.usdollar.win/" target="_blank" rel="noopener" data-lan-hc2="ropitwo">側門 ROPITWO+CCB3</a></li>
+            <li><a href="https://hc2ropione.usdollar.win/" data-lan-hc2="ropione" target="_blank" rel="noopener">前門 ROPIONE+CCB2</a></li>
           </ul>
           <p>Open HC2 to view the live camera and draw the crossing line.</p>
         </section>
         <section class="remark-section full">
           <div class="remark-label">Architecture</div>
-          <pre class="architecture">Onboard camera → ROPITWO HC2 ──┐
+          <pre class="architecture">CCB3 camera → ROPITWO HC2 ──┐
 CCB2 → ROPIONE HC2 ────────────┴→ ROPICOMM-NEW Budai-HC → cam.usdollar.win</pre>
-          <p>ROPITWO runs recognition on its onboard IMX708 with Hailo-10H. Both recognition hosts save counts locally and send authenticated reports and previews to ROPICOMM-NEW.</p>
+          <p>側門 ROPITWO+CCB3 runs Hailo-10H recognition on the CCB3 feed. 前門 ROPIONE+CCB2 runs Hailo-8 recognition on the CCB2 feed. Both recognition hosts save counts locally and send authenticated reports and previews to ROPICOMM-NEW.</p>
         </section>
         <section class="remark-section full">
           <div class="remark-label">Repositories</div>
@@ -110,7 +148,7 @@ CCB2 → ROPIONE HC2 ────────────┴→ ROPICOMM-NEW Bud
         </section>
       </div>
     </div>
-  </dialog>
+  </dialog><!-- OPERATOR:END -->
   <section class="summary" aria-label="Combined flow">
     <div class="metric"><div class="k">People in view</div><div class="v" id="sum-people">0</div></div>
     <div class="metric ab"><div class="k">A → B</div><div class="v" id="sum-ab">0</div></div>
@@ -121,14 +159,51 @@ CCB2 → ROPIONE HC2 ────────────┴→ ROPICOMM-NEW Bud
     <div class="section-head"><div><div class="eyebrow">LIVE STATIONS</div><h2>Budai camera stations</h2></div><p class="section-note">Authenticated snapshots and flow reports update every 20 seconds. Counts are forwarded to Budai Traffic Statistics.</p></div>
     <div class="grid">
       <article class="station" id="station-ropi-ccb3" data-source="ropi-ccb3" data-fresh="false">
-        <div class="preview"><div class="waiting">Waiting for ROPITWO preview…</div><img alt="ROPITWO onboard camera HC2 preview"><div class="preview-state"><span>ROPITWO · Local IMX708</span><time>Waiting</time></div></div>
-        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPITWO</span><span class="health">Offline</span></div><h3>ROPITWO · Local IMX708</h3><a class="stat-link" href="https://hc2ropitwo.usdollar.win/" data-lan-hc2="ropitwo" target="_blank" rel="noopener" aria-label="Open HC2 on ROPITWO">Open HC2 ↗</a><p class="role">Hailo-10H recognition · Onboard Camera Module 3</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8m</span><span data-field="camera">Sony IMX708 · local CSI</span><span data-field="pending">0 pending</span></div></div>
+        <div class="preview"><div class="waiting">Waiting for 側門 ROPITWO+CCB3 preview…</div><div class="preview-frame"><img alt="側門 ROPITWO+CCB3 HC2 preview"></div><div class="preview-state"><span>側門 ROPITWO+CCB3</span><time>Waiting</time></div></div>
+        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPITWO</span><span class="health">Offline</span></div><h3>側門 ROPITWO+CCB3</h3><!-- OPERATOR:START --><a class="stat-link" href="https://hc2ropitwo.usdollar.win/" data-lan-hc2="ropitwo" target="_blank" rel="noopener" aria-label="Open HC2 on 側門 ROPITWO+CCB3">Open HC2 ↗</a><!-- OPERATOR:END --><p class="role">側門 · Hailo-10H recognition · CCB3 Camera Module 3</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8m</span><span data-field="camera">CCB3 · Sony IMX708</span><span data-field="pending">0 pending</span></div></div>
       </article>
       <article class="station" id="station-ropione-ccb2" data-source="ropione-ccb2" data-fresh="false">
-        <div class="preview"><div class="waiting">Waiting for ROPIONE preview…</div><img alt="ROPIONE and CCB2 annotated HC2 preview"><div class="preview-state"><span>ROPIONE · CCB2</span><time>Waiting</time></div></div>
-        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPIONE</span><span class="health">Offline</span></div><h3>ROPIONE + CCB2</h3><a class="stat-link" href="https://hc2ropione.usdollar.win/" data-lan-hc2="ropione" target="_blank" rel="noopener" aria-label="Open HC2 on ROPIONE">Open HC2 ↗</a><p class="role">Hailo-8 recognition · IMX708 camera carrier</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8s</span><span data-field="camera">CCB2</span><span data-field="pending">0 pending</span></div></div>
+        <div class="preview"><div class="waiting">Waiting for 前門 ROPIONE+CCB2 preview…</div><div class="preview-frame"><img alt="前門 ROPIONE+CCB2 annotated HC2 preview"></div><div class="preview-state"><span>前門 ROPIONE+CCB2</span><time>Waiting</time></div></div>
+        <div class="station-body"><div class="station-top"><span class="station-tag">HC2 · ROPIONE</span><span class="health">Offline</span></div><h3>前門 ROPIONE+CCB2</h3><!-- OPERATOR:START --><a class="stat-link" href="https://hc2ropione.usdollar.win/" data-lan-hc2="ropione" target="_blank" rel="noopener" aria-label="Open HC2 on 前門 ROPIONE+CCB2">Open HC2 ↗</a><!-- OPERATOR:END --><p class="role">前門 · Hailo-8 recognition · IMX708 camera carrier</p><div class="station-metrics"><div><span>People</span><b data-field="people">0</b></div><div><span>A → B</span><b data-field="a_to_b">0</b></div><div><span>B → A</span><b data-field="b_to_a">0</b></div><div><span>FPS</span><b data-field="fps">0</b></div></div><div class="details"><span data-field="model">YOLOv8s</span><span data-field="camera">CCB2</span><span data-field="pending">0 pending</span></div></div>
       </article>
     </div>
+  </section>
+  <section class="traffic" id="traffic-statistics" aria-labelledby="traffic-title">
+    <div class="section-head">
+      <div><h2 id="traffic-title">Traffic statistics</h2><p class="traffic-status-note">Crossings in 20-minute intervals.</p></div>
+      <div class="traffic-controls">
+        <label for="traffic-range">Range</label>
+        <select id="traffic-range">
+          <option value="10">Last 10 hours</option>
+          <option value="24">Last 24 hours</option>
+          <option value="72">Last 3 days</option>
+          <option value="240">Last 10 days</option>
+          <option value="336">Last 14 days</option>
+        </select>
+      </div>
+    </div>
+    <p class="traffic-status" id="traffic-status" role="status">Loading traffic statistics…</p>
+    <div class="grid">
+      <section class="traffic-card" aria-labelledby="traffic-ab-heading">
+        <h3 id="traffic-ab-heading">A → B traffic</h3>
+        <ul class="traffic-legend" id="traffic-ab-legend" aria-label="A to B chart legend"></ul>
+        <div class="traffic-chart"><canvas id="traffic-ab-chart" role="img" aria-label="A to B crossings by station in 20-minute intervals"></canvas><p id="traffic-ab-empty" hidden>No crossings in this range.</p></div>
+      </section>
+      <section class="traffic-card" aria-labelledby="traffic-ba-heading">
+        <h3 id="traffic-ba-heading">B → A traffic</h3>
+        <ul class="traffic-legend" id="traffic-ba-legend" aria-label="B to A chart legend"></ul>
+        <div class="traffic-chart"><canvas id="traffic-ba-chart" role="img" aria-label="B to A crossings by station in 20-minute intervals"></canvas><p id="traffic-ba-empty" hidden>No crossings in this range.</p></div>
+      </section>
+    </div>
+    <section class="traffic-card traffic-table" aria-labelledby="traffic-table-heading">
+      <h3 id="traffic-table-heading">Crossings by source</h3>
+      <div class="traffic-table-scroll" tabindex="0" role="region" aria-labelledby="traffic-table-heading">
+        <table>
+          <thead><tr><th scope="col">Source</th><th scope="col">Status</th><th scope="col" class="traffic-count">A → B</th><th scope="col" class="traffic-count">B → A</th><th scope="col">Last report</th></tr></thead>
+          <tbody id="traffic-sources"></tbody>
+        </table>
+      </div>
+    </section>
   </section>
   <footer><span>Hosted on ROPICOMM-NEW · Budai event operation</span><span id="updated">Waiting for first report</span></footer>
 </main>
@@ -142,13 +217,117 @@ if (location.protocol === 'http:' && location.port === '8300') {
   local.hash = '';
   local.port = '8310';
   document.querySelectorAll('[data-lan-stats]').forEach(link => { link.href = local.href; });
-  document.querySelectorAll('[data-lan-hc2="ropitwo"]').forEach(link => { link.href = 'http://ropitwo.local:3004/'; });
+<!-- OPERATOR:START -->  document.querySelectorAll('[data-lan-hc2="ropitwo"]').forEach(link => { link.href = 'http://ropitwo.local:3004/'; });
   document.querySelectorAll('[data-lan-hc2="ropione"]').forEach(link => { link.href = 'http://ropione.local:3004/'; });
-}
-$('remark-open').addEventListener('click',() => $('remark-dialog').showModal());
+<!-- OPERATOR:END -->}
+<!-- OPERATOR:START -->$('remark-open').addEventListener('click',() => $('remark-dialog').showModal());
 $('remark-close').addEventListener('click',() => $('remark-dialog').close());
 $('remark-dialog').addEventListener('click',event => { if (event.target === $('remark-dialog')) $('remark-dialog').close(); });
-const setField = (card, field, value) => { const node = card.querySelector(`[data-field="${field}"]`); if (node) node.textContent = value; };
+<!-- OPERATOR:END -->const setField = (card, field, value) => { const node = card.querySelector(`[data-field="${field}"]`); if (node) node.textContent = value; };
+const previewBoxPrefix = new TextEncoder().encode('BUDAI_BOXES_V1\0');
+const previewBoxDecoder = new TextDecoder('utf-8', {fatal:true});
+const previewFrames = new WeakMap();
+
+function readPreviewBoxes(bytes) {
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return [];
+  let offset = 2;
+  while (offset < bytes.length && bytes[offset] === 0xff) {
+    while (bytes[offset] === 0xff) offset++;
+    const marker = bytes[offset++];
+    if (!marker || marker === 0xda || marker === 0xd9) break;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (offset + 2 > bytes.length) break;
+    const length = bytes[offset] * 256 + bytes[offset + 1];
+    const end = offset + length;
+    if (length < 2 || end > bytes.length) break;
+    const start = offset + 2;
+    if (marker === 0xef && end - start >= previewBoxPrefix.length &&
+        previewBoxPrefix.every((byte, index) => byte === bytes[start + index])) {
+      try {
+        const boxes = JSON.parse(previewBoxDecoder.decode(bytes.subarray(start + previewBoxPrefix.length, end)));
+        return Array.isArray(boxes) ? boxes.filter(isPreviewBox) : [];
+      } catch {
+        return [];
+      }
+    }
+    offset = end;
+  }
+  return [];
+}
+
+function isPreviewBox(box) {
+  if (!Array.isArray(box) || box.length !== 5) return false;
+  const [x, y, width, height, side] = box;
+  return [x, y, width, height].every(value => Number.isFinite(value) && value >= 0 && value <= 1) &&
+    x < 1 && y < 1 && width > 0 && height > 0 && (side === 'A' || side === 'B' || side === null);
+}
+
+function makePreviewBoxes(image, boxes) {
+  const svgNamespace = 'http://www.w3.org/2000/svg';
+  const overlay = document.createElementNS(svgNamespace, 'svg');
+  const {naturalWidth, naturalHeight} = image;
+  overlay.classList.add('preview-boxes');
+  overlay.setAttribute('aria-hidden', 'true');
+  overlay.setAttribute('viewBox', `0 0 ${naturalWidth} ${naturalHeight}`);
+  // Match the image's centered object-fit:cover, including cropping.
+  overlay.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+  for (const [x, y, width, height, side] of boxes) {
+    const rect = document.createElementNS(svgNamespace, 'rect');
+    rect.setAttribute('x', x * naturalWidth);
+    rect.setAttribute('y', y * naturalHeight);
+    rect.setAttribute('width', Math.min(width, 1 - x) * naturalWidth);
+    rect.setAttribute('height', Math.min(height, 1 - y) * naturalHeight);
+    rect.setAttribute('stroke', side === 'A' ? '#b7f35b' : side === 'B' ? '#ff3b30' : '#4dd8ed');
+    overlay.append(rect);
+  }
+  return overlay;
+}
+
+async function loadPreview(preview, frame, current, request) {
+  let objectUrl;
+  try {
+    const response = await fetch(request.url, {mode:'same-origin', signal:request.controller.signal});
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const jpeg = await response.blob();
+    const boxes = readPreviewBoxes(new Uint8Array(await jpeg.arrayBuffer()));
+    if (current.request !== request) return;
+    const image = new Image();
+    image.alt = frame.querySelector('img').alt;
+    objectUrl = URL.createObjectURL(jpeg);
+    image.src = objectUrl;
+    await image.decode();
+    if (current.request !== request) return;
+    frame.replaceChildren(image, ...(boxes.length ? [makePreviewBoxes(image, boxes)] : []));
+    preview.classList.add('has-image');
+    if (current.objectUrl) URL.revokeObjectURL(current.objectUrl);
+    current.objectUrl = objectUrl;
+    current.url = request.url;
+    objectUrl = null;
+  } catch (error) {
+    if (!request.controller.signal.aborted) console.warn('Unable to update camera preview', error);
+  } finally {
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+    if (current.request === request) current.request = null;
+  }
+}
+
+function updatePreview(preview, url, rotation) {
+  const frame = preview.querySelector('.preview-frame');
+  frame.dataset.rotation = String(rotation ?? 0);
+  let current = previewFrames.get(preview);
+  if (!current) {
+    current = {url:null, objectUrl:null, request:null};
+    previewFrames.set(preview, current);
+  }
+  if (current.request?.url === url) return;
+  current.request?.controller.abort();
+  current.request = null;
+  if (!url || current.url === url) return;
+  const request = {url, controller:new AbortController()};
+  current.request = request;
+  void loadPreview(preview, frame, current, request);
+}
+
 function updateStation(source, state) {
   const card = $(`station-${source}`);
   if (!card) return;
@@ -163,12 +342,7 @@ function updateStation(source, state) {
   setField(card,'pending',`${state.pending ?? 0} pending`);
   const time = card.querySelector('time');
   time.textContent = `${Math.round(state.age_s ?? 0)}s ago`;
-  if (state.preview_ready && state.preview_url) {
-    const image = card.querySelector('img');
-    if (source === 'ropione-ccb2' || source === 'ropi-ccb3') image.dataset.rotation = String(state.preview_rotation ?? 0);
-    if (image.dataset.src !== state.preview_url) { image.src = state.preview_url; image.dataset.src = state.preview_url; }
-    card.querySelector('.preview').classList.add('has-image');
-  }
+  updatePreview(card.querySelector('.preview'), state.preview_ready ? state.preview_url : null, state.preview_rotation);
 }
 async function refresh() {
   const response = await fetch('/api/status',{cache:'no-store'}); if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -185,7 +359,13 @@ async function refresh() {
   $('sum-total').textContent = totals.a_to_b + totals.b_to_a;
   $('updated').textContent = `Updated ${new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}`;
 }
-refresh().catch(console.error); setInterval(() => refresh().catch(console.error),10000);
+function poll() {
+  refresh().catch(console.error).finally(() => setTimeout(poll, 10000));
+}
+poll();
 </script>
+  <script defer src="/assets/traffic/chart.umd.min.js"></script>
+  <script defer src="/assets/traffic/chartjs-adapter.min.js"></script>
+  <script defer src="/assets/traffic/traffic.js?v=e3b5066bd3a4"></script>
 </body>
 </html>

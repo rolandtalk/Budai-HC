@@ -85,6 +85,7 @@ Tailscale (TS) provides stable names and addresses across site networks. SSH adm
 | CCB3 | `ccb3.tail0dcc57.ts.net` | `100.68.7.109` |
 | ROPI | `ropi.tail0dcc57.ts.net` | `100.92.77.2` |
 | ROPIHUNG | `ropihung.tail0dcc57.ts.net` | `100.114.139.11` |
+| LIGRO‑Mac‑Mini | `ligro-mac-mini.tail0dcc57.ts.net` | `100.110.180.91` |
 
 ```sh
 tailscale status
@@ -95,6 +96,15 @@ ssh ropi@ropicomm-new.tail0dcc57.ts.net
 ```
 
 The ROPITWO exporter was verified to target `http://ropicomm-new.tail0dcc57.ts.net:8300`. The ROPIONE template uses the same hub. The final hub and UI route mappings are documented in the ingress example. Older LAN addresses can change when moving between networks.
+
+## LIGRO network and code publishing
+
+- **LIGRO‑Mac‑Mini** is the development Mac where the HC3 PWA and Pixel Android source were found. SSH over Tailscale uses the macOS account `rh`: `ssh rh@ligro-mac-mini.tail0dcc57.ts.net`.
+- **LIGRO router** is the Mac’s local internet gateway. The Mac’s default route showed `192.168.31.1` on `en1` during verification. Use the Mac’s MagicDNS name for remote SSH if the LAN addressing changes.
+
+1. **Edit and publish source.** SSH to LIGRO‑Mac‑Mini, edit in a checkout of the relevant GitHub repo, test, then commit and push. Use `rolandtalk/Budai-HC` for the dashboard and `rolandtalk/HC3` for the mobile app.
+2. **Deploy the dashboard.** Update the Budai-HC checkout on ROPICOMM‑NEW from the selected commit, restart the `budai-hc.service` user service, and verify `cam.usdollar.win`. For Camstat changes, update Budai-Stat and restart `budai-stat.service`.
+3. **Deploy the HC3 PWA.** Copy the tested web build to LIGRO‑Mac‑Mini’s `~/Library/Application Support/HC3/site`, keep the service-worker cache version in sync with the released assets, and verify `hc3.usdollar.win`. The production path is the Mac’s local web service behind Cloudflare.
 
 ## Post-event verification
 

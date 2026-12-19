@@ -25,6 +25,12 @@ The CCBs serve MJPEG on TCP `8080`. Each edge Pi performs detection, tracking, a
 
 The side gate retained `ropi-ccb3` to preserve continuity with earlier counts. Camstat also has a historical `ropitwo` series from a previous IMX708 feed. Keep one active exporter per reporting ID.
 
+### Event dashboard snapshot
+
+![Budai Human Counts dashboard showing both gates reporting, camera previews, and traffic charts](docs/budai-cam-event-dashboard.jpg)
+
+Both gates were reporting when this screenshot was taken. The dashboard displayed **22,569 total crossings**, with 12,221 in the A → B direction and 10,348 in the B → A direction. These are the counts visible at capture time.
+
 ## Sites and data
 
 | Site | Role | Origin and storage |
